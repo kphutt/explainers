@@ -29,7 +29,9 @@ Each of the three files must carry one `<!-- backlog-format: N -->` line in its 
 lines, with N in SUPPORTED_FORMATS. A leading `---` frontmatter block is skipped: the window
 starts on the line after its closing `---`, a block that does not close within 40 lines is a
 finding, and a marker inside the block does not count. A Description may hold at most two
-sentences. An optional `## On hold` section, after Needs definition, holds one table with the
+sentences. For HOW-TO-START's resume test, the top In progress row names a PR in its Description
+or Next step and a condition in its Next step, and the top Ready to build row names a PR, a path
+or a link. An optional `## On hold` section, after Needs definition, holds one table with the
 open columns plus Since. Every cell is filled, Who is `maintainer` (or `agent` when the Next step
 names the `Deferred line of <date>` it is parked under, and the notes file has a
 `<date>. Deferred: <what>. Reopens: <trigger>` line), Since is a date, and Next step starts
@@ -112,6 +114,14 @@ SENTENCE_END = re.compile(r"[.!?][)\]\"']*(?=\s+[A-Z0-9\"'(\[])")
 # Format 2 let an outside PR hold a row in In progress by citing it in the Item cell; 3 does not.
 _NUM = r"[0-9]+(?![0-9A-Za-z-])"  # no trailing word or hyphen: "PR 2FA", "3-way" are not numbers
 OUTSIDE_PR = re.compile(rf"\b(?:PRs?|pull\s+requests?)\b[\s:#-]*#?{_NUM}|/pull/{_NUM}", re.I)
+# The top rows of In progress and Ready to build are where a cold reader starts: each must name
+# where its work is, a PR, a path or a link, and the top In progress row's Next step says when.
+# A PR is `PR #12`, a `/pull/12` link or a bare `#12`, which GitHub links to the PR or issue.
+PR_REF = re.compile(rf"{OUTSIDE_PR.pattern}|(?<![\w&#])#{_NUM}", re.I)
+PLACE = re.compile(
+    r"https?://|\]\(|`[^`\s]*[\w.-]/[^`\s]*`|(?<![\w/.])\.{1,2}/[\w.-]|\b[\w-]{2,}\.[a-z]{1,5}\b"
+)
+CONDITION = re.compile(r"Waiting on:|\b(?:once|when|if|until|after)\b", re.I)
 ARCHIVE_COLUMNS = ["#", "Closed", "Item", "What wrapped up", "Shipped in", "Release"]
 # The optional Features section sits between the Next ID line and In progress. Its one table
 # groups open rows by the feature they serve: each open row under exactly one feature.
@@ -513,6 +523,28 @@ def check_features(table: dict, prefix: str, board: list, known: set, problems: 
     for rid in board:
         if rid not in listed:
             problems.append(f"{rid} is an open row that no feature lists: add it to one feature")
+
+
+def check_top_rows(top: dict, problems: list[str]) -> None:
+    """Check the first row of In progress and of Ready to build, which a cold reader starts from.
+
+    `top` maps each section to its first (id, cells) pair, taken only from a table whose header
+    is the expected one; a row whose cells could not be read is already reported and is skipped.
+    """
+    rid, cells = top.get("In progress", (None, None))
+    if cells is not None:
+        if not any(PR_REF.search(cells[k]) for k in ("Description", "Next step")):
+            problems.append(
+                f"{rid}, the top In progress row, names no PR in its Description or Next step"
+            )
+        if not CONDITION.search(cells["Next step"]):
+            problems.append(
+                f"{rid}, the top In progress row, has a Next step with no condition "
+                "(Waiting on:, once, when, if, until or after)"
+            )
+    rid, cells = top.get("Ready to build", (None, None))
+    if cells is not None and not any(PR_REF.search(c) or PLACE.search(c) for c in cells.values()):
+        problems.append(f"{rid}, the top Ready to build row, names no PR, path or link")
 
 
 def read_heading(line: str) -> tuple[int, str] | None:
@@ -1109,6 +1141,7 @@ def main(argv: list[str]) -> int:
         check_private_pointers(raw[k], p.name, opts, problems, notes)
     rows: list[tuple[str, dict | None]] = []  # (id, cells by column name) from every table
     section_of: dict[str, str] = {}
+    top: dict[str, tuple] = {}  # each section's first row with an ID
 
     # The backlog: each section by name, each table in the section it sits in.
     backlog_lines = backlog.split("\n")
@@ -1149,6 +1182,8 @@ def main(argv: list[str]) -> int:
             found = check_rows(table, section, prefix, placeholder, False, problems)
             rows += found
             section_of.update({rid: section for rid, _ in found})
+            if found and table["header"] == expected:
+                top.setdefault(section, found[0])
             for rid, cells in found:
                 if (
                     cells is not None
@@ -1180,6 +1215,7 @@ def main(argv: list[str]) -> int:
     for required in (*REQUIRED, ON_HOLD):
         if required in names and required not in by_section:
             problems.append(f"section '{required}' has 0 tables, expected 1")
+    check_top_rows(top, problems)
     board = [rid for rid, _ in rows]  # every open row, in the order it appears in the backlog
     open_ids = set(board)
     open_cells = dict(rows)  # every open row's cells by column name, None when unreadable
