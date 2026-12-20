@@ -16,7 +16,7 @@ Open work for explorables. Closed work is in [explorables-archive.md](explorable
 
 **Background:** the pages were renamed from explorables to explainables because the new name says what they are, and the repository follows in the order EX-9 to EX-16 (`docs/decisions/0004-rename-to-explainables.md`). Terms such as the deploy identity and the review tooling are defined in [explorables-notes.md](explorables-notes.md).
 
-Next ID: EX-25
+Next ID: EX-26
 
 ## Needs the maintainer
 
@@ -42,6 +42,7 @@ Next ID: EX-25
 | # | Item | Who | Description | Next step | Done when |
 |---|---|---|---|---|---|
 | EX-12 | Rename the repository to explainables | maintainer | Rename the repository now that deploys are proven under the name-free identity condition and the review tooling finds a repository by id, and `explorables-notes.md` records what a rename could break, one check per item, with the review routine's trigger the one unverified item. Blocks EX-13. | If the repository is still named explorables and no deploy is queued, save `gh api repos/kphutt/explorables/actions/variables --jq '.variables[].name'`, then run `gh api -X PATCH repos/kphutt/explorables -f name=explainables`; `scripts/harden_github.py` still names the old repository until EX-15 and works through GitHub's redirect | `gh api repos/kphutt/explainables --jq .id` returns 1455785428, `gh api repos/kphutt/explainables/environments/cloud-run --jq .name` returns `cloud-run`, the variables list matches the saved one, `gh api repos/kphutt/explainables/environments/cloud-run/deployment-branch-policies --jq '.branch_policies[].name'` prints `main`, and `python scripts/harden_github.py --check` reports no drift |
+| EX-25 | Try the shared mutation command on this repository's Python | agent | The maintainer's shared tooling now has a Python mutation command, `scripts/mutation/mutate.py` in kphutt/skills, which the notes' hand-mutation Decision says to switch to once one exists. The last six Python pull requests (#30, #32, #35 to #38) still used hand mutation. | When the next Python pull request is committed, run the command on its changed file with `--tests scripts` and, if the tests need packages, `--python`, then record what the run showed | `explorables-notes.md` holds a Decision line citing a run of that command on a changed file here, and either one committed command runs it or the line says why not |
 
 ## Needs definition
 
@@ -56,12 +57,12 @@ Next ID: EX-25
 
 ## How this file works
 
-<!-- backlog-rules v2. Rules block from kphutt/skills backlogs at de24d2a. -->
+<!-- backlog-rules v2. Rules block from kphutt/skills backlogs at ed228b0. -->
 
 - One writer. Only the maintainer's backlog-sync PRs (titled `chore(backlog):`) edit this file, the archive and the notes. The backlog step runs from `main` after merges, as its own small PR, one at a time. Feature PRs, contributor PRs included, never edit these three files.
 - Closing. A PR names the item it finishes with a `Closes: EX-12` line in its body, or `Closes: none, <reason>`. After merge, the backlog step moves the row to the archive with the PR, the commit and, once a release contains it, the version. If a PR closes a row and also edits the board, its archive row cites "the commit that adds this row", and the next sync replaces that with the full hash. If the PR that opened a row never merged, the archive row cites the PR that replaced it, and that sync PR says `Closes: none, <reason>`.
 - IDs. Every item has a permanent ID that is never reused. The `EX-` prefix keeps GitHub from reading it as an issue or PR number. Only the backlog step assigns IDs, from the `Next ID` line near the top of this file, and raises it in the same commit.
-- Order. A row's position is its order. The next item is the top row of In progress, or else the top row of Ready to build. A Features table ranks Ready to build (see Features).
+- Order. A row's position is its order. The next item is the top row of In progress, or else the top row of Ready to build. A Features table ranks Ready to build (see Features). The top In progress row names its PR in Description or Next step, and its Next step says when with `Waiting on:`, once, when, if, until or after; the top Ready to build row names a PR, path or link to start from.
 - Sections are status. In progress: one of our own open PRs, draft allowed, carries the item's `Closes:` line. Blocked: waiting on something named in Next step, since the date in Since. A row that reads "blocked, then only if X" is a decision, not a wait: it goes in Needs definition with Who set to the person who decides. Ready to build: defined, with a Done when. Needs definition: not yet ready to build. On hold: parked by the maintainer (see On hold).
 - Decision rows. A design question is a Needs definition row with Who `maintainer`. Its Next step starts `Missing: ` and names the choice still to make. Its Done when is "a merged change to <doc> § <section>", naming the doc and the section that will hold the answer.
 - Features. An optional `## Features` section holds one table that says which open rows serve which feature: a short name, the outcome in one sentence that says who notices it, a runnable Done when, and the row IDs in the Rows cell, the only place that link is written. Every open row, Needs definition, On hold and Research included, is listed under exactly one feature. A Rows cell lists only open rows, never archived ones. The maintainer reviews features and sets their order.

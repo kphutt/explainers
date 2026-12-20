@@ -189,7 +189,7 @@ in `ci.yml` changed to match.
 Work is tracked in three files at the root, `explorables-backlog.md` (open work),
 `explorables-archive.md` (closed work) and `explorables-notes.md` (dated decisions and facts git
 can't show). Row IDs start `EX-`. The rules are in the backlog's "How this file works" block,
-copied from the shared backlog standard (kphutt/skills, `skills/backlogs`, commit de24d2a).
+copied from the shared backlog standard (kphutt/skills, `skills/backlogs`, commit ed228b0).
 
 - **One writer.** Only the maintainer's backlog-sync PRs, titled `chore(backlog):`, edit the three
   files, so a contributor's PR never does, whatever its title.
@@ -212,7 +212,7 @@ copied from the shared backlog standard (kphutt/skills, `skills/backlogs`, commi
      `python scripts/check_backlog.py explorables EX`.
   7. Open the PR, titled `chore(backlog): sync to <short hash of main>`, with
      `Closes: none, backlog sync`. Its body says the script matches the shared standard's copy at
-     commit de24d2a, and that a byte-for-byte compare showed it.
+     commit ed228b0, and that a byte-for-byte compare showed it.
 
 ## Git attribution
 
