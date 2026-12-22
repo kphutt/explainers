@@ -12,15 +12,16 @@ Open work for explorables. Closed work is in [explorables-archive.md](explorable
 
 ## Overview
 
-**Goal:** the site is served from explainables.kphutt.com by a repository of the same name, and nothing still depends on the old word.
+**Goal:** every explainable works in a real browser when it ships and looks right when someone shares its link, and the repository takes the site's name.
 
-**Background:** the pages were renamed from explorables to explainables because the new name says what they are, and the repository follows in the order EX-9 to EX-16 (`docs/decisions/0004-rename-to-explainables.md`). Terms such as the deploy identity and the review tooling are defined in [explorables-notes.md](explorables-notes.md).
+**Background:** three pages are live: the landing page and two explainables. The site was renamed from explorables to explainables because the new name says what the pages are, and the repository follows in the order EX-9 to EX-16 (`docs/decisions/0004-rename-to-explainables.md`). Terms such as the deploy identity and the review tooling are defined in [explorables-notes.md](explorables-notes.md).
 
-Next ID: EX-26
+Next ID: EX-31
 
 ## Needs the maintainer
 
-- EX-12: Say go to rename the repository to explainables (a repository setting), or run its Next step yourself.
+- EX-12: May an agent rename this repository to explainables? Recommended: yes. Old links forward, and four more rows wait on it. Everything that could break was checked but one: automatic review may stop firing under the new name, and then you would re-arm it.
+- EX-30: Which explainable comes next: draft 1, 2, 3 or none? Recommended: draft 1, because its data is public and one slider can carry it. That a slider teaches more than a table is a guess.
 
 ## In progress
 
@@ -41,12 +42,17 @@ Next ID: EX-26
 
 | # | Item | Who | Description | Next step | Done when |
 |---|---|---|---|---|---|
+| EX-26 | Open every page in a real browser in CI | agent | No check opens a page in a browser, so markup or script that the site's headers block could ship with part of a page blank. Today a person has to look (README, "Adding an explainable", step 6). | Add `scripts/browser_check.py`, driving the Chrome already on the CI machine through the DevTools client in `scripts/measure_idle_cpu.py`, and run it in `ci.yml` after the container's smoke test | The `ci` job opens the landing page and both explainables with no console error and no blocked load, and the same check fails a test page that sets an inline style |
+| EX-27 | Give super-element a share picture | agent | A shared link to backup-power shows a picture and one to super-element shows text only, because `pages/super-element/index.html` has no `og:image`. The picture is public the moment a branch holding it is pushed, so the maintainer sees it first. | Draw a JPEG or PNG from `pages/assets/previews/super-element-still.svg` and show it to the maintainer before pushing any branch that holds it; after their yes, add it with its `og:image` tags and the gate rule | `python scripts/check.py public` passes, and fails when any explainable has no `og:image` naming a JPEG or PNG in the build |
 | EX-12 | Rename the repository to explainables | maintainer | Rename the repository now that deploys are proven under the name-free identity condition and the review tooling finds a repository by id, and `explorables-notes.md` records what a rename could break, one check per item, with the review routine's trigger the one unverified item. Blocks EX-13. | If the repository is still named explorables and no deploy is queued, save `gh api repos/kphutt/explorables/actions/variables --jq '.variables[].name'`, then run `gh api -X PATCH repos/kphutt/explorables -f name=explainables`; `scripts/harden_github.py` still names the old repository until EX-15 and works through GitHub's redirect | `gh api repos/kphutt/explainables --jq .id` returns 1455785428, `gh api repos/kphutt/explainables/environments/cloud-run --jq .name` returns `cloud-run`, the variables list matches the saved one, `gh api repos/kphutt/explainables/environments/cloud-run/deployment-branch-policies --jq '.branch_policies[].name'` prints `main`, and `python scripts/harden_github.py --check` reports no drift |
 
 ## Needs definition
 
 | # | Item | Who | Description | Next step | Done when |
 |---|---|---|---|---|---|
+| EX-30 | Pick the next explainable | maintainer | Three drafts are written, each with what a visitor does, its size and the case against it, and the maintainer has them outside this repository. Nothing is built until one is picked. | Missing: the maintainer's pick of draft 1, 2, 3 or none | a merged change to `ROADMAP.md` § Roadmap that names the pick, or says none for now |
+| EX-28 | Something to play with on super-element | agent | The landing page promises explainers you can play with, and super-element ships no script. That readers would want a control there is a guess. | Missing: which result in the thesis has printed numbers a control could be checked against; list them with page numbers, and drop the row if there are none | The page has one control that works by keyboard and changes a figure, and a test compares that figure with a number printed in the thesis |
+| EX-29 | A link that reopens your backup-power setup | agent | A visitor who picks a backup, a length and a household cannot send that setup to a friend. That anyone wants to is a guess: the site counts no visits. | Missing: evidence of demand; the cheapest check is asking two readers whether they wanted to send their setup, and the row is dropped if neither did | Loading `/backup-power/` with a setup in the address fragment shows that setup, and a malformed fragment shows the default one |
 
 ## On hold
 
