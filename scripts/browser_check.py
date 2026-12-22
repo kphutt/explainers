@@ -7,8 +7,8 @@ from elsewhere, and only a browser shows what that breaks.
 
     python scripts/browser_check.py http://127.0.0.1:8080 [--chrome PATH] [--settle 1]
 
-It opens the landing page and every pages/<slug>/ of the copy running at the address. A page
-passes when it answers 200, finishes loading, and by a short wait after that has logged no console
+It opens the landing page, every pages/<slug>/ and 404.html of the copy running at the address.
+A page passes when it answers 200, finishes loading, and by a short wait after that has logged no console
 error, thrown no exception and had no load fail. It does not click anything, and it does not judge
 how a page looks.
 
@@ -122,7 +122,10 @@ def problems_in(events: list[dict], url: str) -> list[str]:
 def open_page(ws: WebSocket, url: str, settle: float) -> list[str]:
     """Open url, wait for it to load and settle, and return its problems."""
     ws.events.clear()
-    ws.call("Page.navigate", url=url)
+    try:
+        ws.call("Page.navigate", url=url)  # returns once the page starts to answer
+    except TimeoutError:
+        return [f"did not answer in {LOAD_SECONDS} seconds"]
     loaded = ws.wait_for("Page.loadEventFired", LOAD_SECONDS)
     ws.wait_for("(no such event: read whatever arrives)", settle)
     problems = problems_in(ws.events, url)
@@ -151,7 +154,7 @@ def main() -> int:
     ap.add_argument("--settle", type=float, default=1, help="seconds to keep listening after a page loads")
     a = ap.parse_args()
     base = a.base.rstrip("/")
-    paths = ["/"] + [f"/{slug}/" for slug in slugs()]
+    paths = ["/", *(f"/{slug}/" for slug in slugs()), "/404.html"]
     with browser(find_chrome(a.chrome)) as ws:
         ws.sock.settimeout(LOAD_SECONDS)
         for domain in ("Page", "Network", "Log", "Runtime"):

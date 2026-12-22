@@ -22,7 +22,8 @@ licenses; this file is how the repository works.
   `harden_github.py` (the repository's GitHub settings), `indexnow.py` (tells search engines
   what a deploy changed), `make_card_previews.py` (draws the landing-card SVGs in
   `pages/assets/previews/`; a test fails if they differ from its output), `measure_idle_cpu.py`
-  (optional idle-CPU measurement, not in the gate), `check_backlog.py` (the backlog files' check,
+  (an optional idle-CPU measurement, whose browser code `browser_check.py` runs on in CI),
+  `check_backlog.py` (the backlog files' check,
   a copy of the shared standard's script), and their `test_*.py`.
 - `.github/workflows/`: `ci.yml` (gate, image, deploy) and `rollback.yml`.
 - `explorables-backlog.md`, `explorables-archive.md`, `explorables-notes.md`: open work, closed work

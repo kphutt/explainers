@@ -104,6 +104,11 @@ class OpenPage(unittest.TestCase):
         problems, _ = self.open(False, [])
         self.assertEqual(problems, ["did not finish loading in 30 seconds"])
 
+    def test_a_page_that_never_answers_fails(self):
+        ws = mock.Mock(events=[])
+        ws.call.side_effect = TimeoutError("timed out")
+        self.assertEqual(b.open_page(ws, URL, 7), ["did not answer in 30 seconds"])
+
 
 class Serve(unittest.TestCase):
     def test_it_serves_the_files_with_the_headers_and_404s_the_rest(self):
@@ -188,12 +193,12 @@ class Main(unittest.TestCase):
         self.settles = {self_test.call_args.args[1], *(c.args[2] for c in opened.call_args_list)}
         return code, out.getvalue(), ws, [c.args[1] for c in opened.call_args_list]
 
-    def test_it_opens_the_landing_page_and_every_explainable(self):
+    def test_it_opens_the_landing_page_every_explainable_and_the_404_page(self):
         code, out, ws, opened = self.run_main(["http://h:1/"])
         self.assertEqual(code, 0)
-        self.assertEqual(opened, ["http://h:1/", "http://h:1/one/", "http://h:1/two/"])
-        self.assertTrue(out.startswith("Browser check passed against http://h:1: 3 page(s) opened"), out)
-        self.assertIn("(/, /one/, /two/)", out)
+        self.assertEqual(opened, ["http://h:1/", "http://h:1/one/", "http://h:1/two/", "http://h:1/404.html"])
+        self.assertTrue(out.startswith("Browser check passed against http://h:1: 4 page(s) opened"), out)
+        self.assertIn("(/, /one/, /two/, /404.html)", out)
         self.assertIn("4 broken pages", out)
         self.assertEqual((self.chrome, self.settles), ("found", {1}))
         ws.sock.settimeout.assert_called_once_with(b.LOAD_SECONDS)

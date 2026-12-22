@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Measure what an idle page costs a browser: renderer main-thread time and frames drawn.
 
-Optional, and not part of the gate. It is how the landing-card animations were judged cheap
-to leave open (see pages/assets/README.md). It needs a Chrome or Chromium on the machine and
-nothing else: it drives the browser over the DevTools protocol with the standard library
-alone (no Playwright, no pip packages).
+The measurement is optional, but scripts/browser_check.py runs on this file's browser code in CI.
+It is how the landing-card animations were judged cheap to leave open (see
+pages/assets/README.md). It needs a Chrome or Chromium on the machine and nothing else: it
+drives the browser over the DevTools protocol with the standard library alone (no Playwright,
+no pip packages).
 
     python scripts/measure_idle_cpu.py URL [--seconds 30] [--settle 3] [--chrome PATH]
 
