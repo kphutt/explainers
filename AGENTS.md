@@ -133,16 +133,14 @@ only warns about one), or if the `[advanced]` tables are not exactly `headers`, 
 entry must match that list, in order: the old host, source `/{**}`, destination
 `<new origin>/$1`, kind 301 and no other key. An entry missing, extra or different fails.
 
-Today `REDIRECTS` holds one entry: the site's first name, `explorables.kphutt.com`, answers every
-path with a 301 to the same path and query on `explainers.kphutt.com`
-(`docs/decisions/0005-rename-to-explainers.md`). The rule matches the Host header, so the new
-name and the run.app URL serve the pages. So does the second name, `explainables.kphutt.com`,
-until its own redirect lands; its pages already name the new address as canonical.
-`scripts/smoke.py --local` checks the 301 against the container with the old Host header, and
-`--edge`, after each deploy, checks the live old name's 301 and that its certificate has more
-than 14 days left. Google Cloud resource names (the
-`explorables` service, image repository and deployer) keep the first word: renaming them would mean
-replacing the live service.
+Today `REDIRECTS` holds two entries: the site's older names, `explorables.kphutt.com` and
+`explainables.kphutt.com`, answer every path with a 301 to the same path and query on
+`explainers.kphutt.com` (`docs/decisions/0005-rename-to-explainers.md`). The rule matches the
+Host header, so the new name and the run.app URL serve the pages. `scripts/smoke.py --local`
+checks every page's 301 against the container with each old Host header, and `--edge`, after
+each deploy, checks the same on the live old names and that their certificates have more than
+14 days left. Google Cloud resource names (the `explorables` service, image repository and
+deployer) keep the first word: renaming them would mean replacing the live service.
 
 The pages carry no Content-Security-Policy meta tag. The header is the only policy, so there
 is one copy to keep right. Add or change a header in `server/sws.toml`, and change the floor

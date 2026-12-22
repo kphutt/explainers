@@ -233,7 +233,7 @@ class Main(unittest.TestCase):
         code, out = self.run_main(make_site(), BASE, "--local")
         self.assertEqual(code, 0, out)
         self.assertEqual(self.redirects.call_args_list,
-                         [mock.call(BASE, host, origin, SLUGS[0], True) for host, origin in smoke.REDIRECTS])
+                         [mock.call(BASE, host, origin, SLUGS, True) for host, origin in smoke.REDIRECTS])
         self.certs.assert_not_called()
         self.assertIn(f"{len(smoke.REDIRECTS)} redirect(s)", out)
 

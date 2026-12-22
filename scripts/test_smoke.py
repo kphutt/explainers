@@ -90,12 +90,16 @@ class Methods(Served):
 
 
 class Redirects(Served):
-    def check(self, base, slug="page"):
-        return smoke.redirect_problems(base, OLD, NEW, slug, local=True)
+    def check(self, base, slugs=("page",)):
+        return smoke.redirect_problems(base, OLD, NEW, list(slugs), local=True)
 
     def test_the_exact_redirect_passes_and_asks_for_the_query(self):
         self.assertEqual(self.check(self.start()), [])
-        self.assertEqual(smoke.redirect_probes("page"), ["/", "/page/?x=1"])
+
+    def test_every_page_is_asked_for(self):
+        self.assertEqual(smoke.redirect_probes([]), ["/"])
+        self.assertEqual(smoke.redirect_probes(["page", "other"]), ["/", "/page/?x=1", "/other/?x=1"])
+        self.assertEqual(len(self.check(self.start(redirect=False), ["page", "other"])), 3)
 
     def test_no_redirect_fails(self):
         self.assertEqual(len(self.check(self.start(redirect=False))), 2)
@@ -127,7 +131,7 @@ class Edge(unittest.TestCase):
             return 301, {"Location": NEW + url[len("https://" + OLD):], smoke.HSTS: smoke.expected_headers()[smoke.HSTS]}
 
         with mock.patch.object(smoke, "request", fake):
-            self.assertEqual(smoke.redirect_problems("https://unused.example.com", OLD, NEW, "page", local=False), [])
+            self.assertEqual(smoke.redirect_problems("https://unused.example.com", OLD, NEW, ["page"], local=False), [])
         self.assertEqual(asked, [("GET", f"https://{OLD}/", None), ("GET", f"https://{OLD}/page/?x=1", None)])
 
     def test_a_certificate_must_have_more_than_the_threshold_left(self):
