@@ -102,7 +102,7 @@ python <skills>/scripts/mutation/mutate.py scripts/NAME.py --tests scripts/test_
 ```
 
 - Name the one test file that covers the change. The whole test folder would run once per break, and
-  `scripts/test_check.py` alone takes about 30 seconds.
+  `scripts/test_check.py` alone takes 30 seconds to a minute.
 - Each survivor needs a test, or a line in the pull request saying why no test could notice it.
 - The first run on a machine downloads the pinned packages into `.mutation/`, which is never committed.
 - `scripts/check_backlog.py` is a copy; its mutation runs belong to kphutt/skills.
