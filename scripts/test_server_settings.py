@@ -1,4 +1,4 @@
-"""Unit tests for the rule that every server feature explainables do not use stays off.
+"""Unit tests for the rule that every server feature explainers do not use stays off.
 
     python -m unittest discover -s scripts -p "test_*.py"
 
@@ -100,11 +100,11 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.problems(), [])
 
     def test_the_old_name_redirects_to_the_new_one(self):
-        self.assertEqual(ce.ORIGIN, "https://explainables.kphutt.com")
-        self.assertEqual(list(ce.REDIRECTS), [("explorables.kphutt.com", "https://explainables.kphutt.com")])
+        self.assertEqual(ce.ORIGIN, "https://explainers.kphutt.com")
+        self.assertEqual(list(ce.REDIRECTS), [("explorables.kphutt.com", "https://explainers.kphutt.com")])
         self.assertEqual(self.real["advanced"]["redirects"], [{
             "host": "explorables.kphutt.com", "source": "/{**}",
-            "destination": "https://explainables.kphutt.com/$1", "kind": 301}])
+            "destination": "https://explainers.kphutt.com/$1", "kind": 301}])
 
     def test_every_feature_on_fails(self):
         self.assertEqual(set(ON), set(rules.SERVER_FEATURES_OFF), "ON must cover every feature the gate turns off")

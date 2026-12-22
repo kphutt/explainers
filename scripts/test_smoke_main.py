@@ -84,7 +84,7 @@ class Main(unittest.TestCase):
         code, out = self.run_main(make_site())
         self.assertEqual(code, 0, out)
         self.assertIn(f"Smoke test passed against {BASE}", out)
-        self.assertIn(f"{len(SLUGS)} explainable(s) linked from the landing page", out)
+        self.assertIn(f"{len(SLUGS)} explainer(s) linked from the landing page", out)
 
     def test_a_trailing_slash_on_the_base_is_ignored(self):
         code, out = self.run_main(make_site(), BASE + "/")
@@ -154,13 +154,13 @@ class Main(unittest.TestCase):
         site[f"/{SLUGS[0]}/"] = answer(500, "text/html")
         self.assert_fails(site, f"/{SLUGS[0]}/: status 500, expected 200")
 
-    def test_an_explainable_missing_from_the_sitemap_is_named(self):
+    def test_an_explainer_missing_from_the_sitemap_is_named(self):
         site = make_site()
         body = site["/sitemap.xml"][2].replace(f"<url><loc>{ORIGIN}/{SLUGS[0]}/</loc></url>".encode(), b"")
         site["/sitemap.xml"] = answer(200, "application/xml", body)
         self.assert_fails(site, f"sitemap does not list /{SLUGS[0]}/")
 
-    def test_an_explainable_the_landing_page_does_not_link_is_named(self):
+    def test_an_explainer_the_landing_page_does_not_link_is_named(self):
         site = make_site()
         home = site["/"][2].replace(f'href="/{SLUGS[0]}/"'.encode(), b'href="/elsewhere/"')
         site["/"] = answer(200, "text/html", home)
@@ -172,7 +172,7 @@ class Main(unittest.TestCase):
         site[image] = answer(404, "text/html")
         self.assert_fails(site, f"{image}: status 404, expected 200")
 
-    def test_a_readme_in_an_explainable_must_be_404(self):
+    def test_a_readme_in_an_explainer_must_be_404(self):
         site = make_site()
         site[f"/{SLUGS[0]}/README.md"] = answer(200, "text/markdown")
         self.assert_fails(site, f"/{SLUGS[0]}/README.md: status 200, expected 404")

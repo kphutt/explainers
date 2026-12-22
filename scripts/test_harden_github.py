@@ -120,7 +120,7 @@ class Settings(unittest.TestCase):
         self.assertIs(s["delete_branch_on_merge"], True)
         self.assertIs(s["has_wiki"], False)
         self.assertIs(s["has_projects"], False)
-        self.assertEqual(s["homepage"], "https://explainables.kphutt.com")
+        self.assertEqual(s["homepage"], "https://explainers.kphutt.com")
 
     def test_calls_pass_the_socket_choice_to_protection(self):
         body = harden_github.calls(True)[-1][2]
@@ -161,7 +161,7 @@ class Check(unittest.TestCase):
     def test_unreadable_repo_exits_two(self):
         code, out = run_check({R: (False, "HTTP 404")})
         self.assertEqual(code, 2)
-        self.assertIn("could not read kphutt/explorables: HTTP 404", out)
+        self.assertIn("could not read kphutt/explainers: HTTP 404", out)
 
     def test_a_changed_setting_is_reported(self):
         r = healthy()
@@ -275,7 +275,7 @@ class Main(unittest.TestCase):
         code, out, calls = run_main("--dry-run")
         self.assertEqual((code, calls), (0, []))
         self.assertEqual(out.count("would set "), 11)
-        self.assertIn("gh api -X PUT repos/kphutt/explorables/vulnerability-alerts\n", out)
+        self.assertIn("gh api -X PUT repos/kphutt/explainers/vulnerability-alerts\n", out)
 
     def test_applying_sends_every_call_in_order(self):
         code, out, calls = run_main()

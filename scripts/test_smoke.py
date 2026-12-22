@@ -162,7 +162,7 @@ class Edge(unittest.TestCase):
 
 
 class LandingLinks(unittest.TestCase):
-    def test_every_explainable_on_disk_is_linked_from_the_real_landing_page(self):
+    def test_every_explainer_on_disk_is_linked_from_the_real_landing_page(self):
         landing = (smoke.SOURCE / "index.html").read_text(encoding="utf-8")
         self.assertTrue(smoke.slugs())
         self.assertEqual(smoke.unlinked(landing, smoke.slugs()), [])
