@@ -150,7 +150,8 @@ in `scripts/check.py` only as a deliberate decision.
 ## Deploying
 - `ci.yml` runs on every pull request and on `main`: the secret scan over the whole history,
   the build and its gate, the workflow check and the unit tests, then the container, run
-  read-only, smoke-tested and opened page by page in the runner's own Chrome. That one job, `ci`, is the required status check.
+  read-only, smoke-tested and opened page by page in the runner's own Chrome. That one job,
+  `ci`, is the required status check.
 - On `main` the `deploy` job pushes the tested image and deploys it blue-green. It creates the
   candidate revision with no traffic and **without `--tag` or `--revision-suffix`**: either
   makes gcloud write the revision's name into the service's template, and the next `tofu
