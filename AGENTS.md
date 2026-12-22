@@ -23,7 +23,8 @@ licenses; this file is how the repository works.
   `pages/assets/previews/`; a test fails if they differ from its output), `measure_idle_cpu.py`
   (optional idle-CPU measurement, not in the gate), `check_backlog.py` (the backlog files' check,
   a copy of the shared standard's script), and their `test_*.py`.
-- `.github/workflows/`: `ci.yml` (gate, image, deploy) and `rollback.yml`.
+- `.github/workflows/`: `ci.yml` (gate, image, deploy), `rollback.yml` and `mutation.yml` (the
+  mutation check, by hand).
 - `explorables-backlog.md`, `explorables-archive.md`, `explorables-notes.md`: open work, closed work
   and facts git can't show. The top In progress row, else the top Ready to build row, is the next
   action. See "Backlog" below.
@@ -100,6 +101,16 @@ repository:
 ```bash
 python <skills>/scripts/mutation/mutate.py scripts/NAME.py --tests scripts/test_NAME.py --base origin/main --timeout 600
 ```
+
+The same command also runs on GitHub, so a long run does not hold up your machine. Push the branch,
+which must contain `.github/workflows/mutation.yml`, then name one changed file and its test file:
+
+```bash
+gh workflow run mutation.yml --ref BRANCH -f file=NAME.py -f tests=test_NAME.py
+```
+
+That run is started by hand and is not a required check. It fails unless every break was noticed. A
+new script or test file needs a line in the workflow's lists.
 
 - Name the one test file that covers the change. The whole test folder would run once per break, and
   `scripts/test_check.py` alone takes 30 seconds to a minute.
