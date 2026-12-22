@@ -202,9 +202,11 @@ in `scripts/check.py` only as a deliberate decision.
   to see drift.
 
 ## Dependencies
-Every pin has a Dependabot entry (`.github/dependabot.yml`), each with a 7-day wait after a
+Every pin but two has a Dependabot entry (`.github/dependabot.yml`), each with a 7-day wait after a
 release: the actions (pinned by commit SHA), the server image (pinned by version and digest),
-and the pre-commit hooks. There are no npm dependencies. A gitleaks bump also needs `GITLEAKS_VERSION` and `GITLEAKS_SHA256`
+and the pre-commit hooks. There are no npm dependencies. The two bumped by hand are in
+`mutation.yml`: the kphutt/skills commit, kept the same as the one under "Mutation check", and the
+`uv` version. A gitleaks bump also needs `GITLEAKS_VERSION` and `GITLEAKS_SHA256`
 in `ci.yml` changed to match.
 
 ## Docs and process
