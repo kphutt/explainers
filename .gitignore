@@ -8,6 +8,7 @@ node_modules/
 __pycache__/
 *.pyc
 .venv/
+.mutation/
 
 # OS and editor files
 .DS_Store
