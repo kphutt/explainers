@@ -237,6 +237,14 @@ class Main(unittest.TestCase):
         self.certs.assert_not_called()
         self.assertIn(f"{len(smoke.REDIRECTS)} redirect(s)", out)
 
+    def test_a_pass_counts_the_urls_and_explainers(self):
+        code, out = self.run_main(make_site())
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"\nand its {len(SLUGS) + 1} URL(s), {len(SLUGS)} explainer(s) linked from the landing page, README paths, ", out)
+
+    def test_requests_name_themselves_in_the_access_log(self):
+        self.assertEqual(smoke.USER_AGENT, "explainers-smoke")
+
     def test_without_local_the_redirects_are_not_checked(self):
         code, out = self.run_main(make_site())
         self.assertEqual(code, 0, out)

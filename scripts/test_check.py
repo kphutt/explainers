@@ -9,11 +9,14 @@ leaves every README and every src/ folder out.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -513,6 +516,7 @@ class Generated(GateTest):
         text = (self.tree.root / "llms.txt").read_text(encoding="utf-8")
         lines = text.splitlines()
         self.assertEqual(lines[0], "# Explainers")
+        self.assertIn("## Explainers", lines)
         self.assertTrue(lines[2].startswith("> ") and len(lines[2]) > 2, lines[2])
         self.assertIn("Made by Karsten Huttelmaier (kphutt).", text)
         self.assertIn(build.AUTHOR_URL, text)
@@ -534,7 +538,7 @@ class Generated(GateTest):
 
     def test_a_missing_llms_txt_fails(self):
         (self.tree.root / "llms.txt").unlink()
-        self.assertFails("llms.txt")
+        self.assertFails("llms.txt missing: language models would have no index of the explainers or of who made them")
 
     def test_the_sitemap_carries_lastmod_when_known(self):
         text = build.sitemap_xml(["/", "/demo/"], {"/": "2026-01-02T03:04:05-08:00", "/demo/": ""})
@@ -650,7 +654,7 @@ class Discovery(GateTest):
 
     def test_missing_sitemap(self):
         self.sitemap().unlink()
-        self.assertFails("sitemap.xml missing")
+        self.assertFails("sitemap.xml missing: search engines would have to find each explainer on their own")
 
     def test_missing_robots_txt(self):
         (self.tree.root / "robots.txt").unlink()
@@ -1100,6 +1104,27 @@ class Headers(GateTest):
     def test_directory_listing(self):
         self.tree.edit(self.tree.config, "directory-listing = false", "directory-listing = true")
         self.assertFails("directory-listing")
+
+
+class Main(GateTest):
+    """What the command prints and returns, which is what a failed CI run shows."""
+
+    def run_main(self, failures: list) -> tuple[int, list[str]]:
+        out = io.StringIO()
+        with (mock.patch.object(sys, "argv", ["check.py", str(self.tree.root)]),
+              mock.patch.object(ce, "check", return_value=failures), contextlib.redirect_stdout(out)):
+            return ce.main(), out.getvalue().splitlines()
+
+    def test_failures_are_counted_and_listed(self):
+        code, lines = self.run_main(["one thing", "another"])
+        self.assertEqual(code, 1)
+        self.assertEqual(lines, ["Explainers check FAILED (2 problem(s)):", "  - one thing", "  - another"])
+
+    def test_a_pass_counts_the_explainers(self):
+        code, lines = self.run_main([])
+        self.assertEqual(code, 0)
+        count = sum(1 for p in ce.SOURCE.iterdir() if p.is_dir() and p.name != ce.SHARED)
+        self.assertEqual(lines[0], f"Explainers check passed: {count} explainer(s), all in the sitemap and findable")
 
 
 if __name__ == "__main__":
