@@ -542,7 +542,21 @@ class Generated(GateTest):
         self.assertIn("<loc>https://explainables.kphutt.com/demo/</loc></url>", text)
 
     def test_last_changed_reads_git_for_a_committed_page(self):
-        self.assertRegex(build.last_changed(build.page_files(build.SOURCE, "/")), build.GIT_DATE.pattern)
+        # A repository of its own, so the test also passes in a copy of the tree without .git, which
+        # is what the mutation command tests. A hook's GIT_DIR would point git at the real one.
+        import os
+        from unittest import mock
+        repo = self.tree.source.resolve()
+        history = "".join(
+            f"commit refs/heads/main\ncommitter A <a@example.com> {when} +0000\ndata 0\n"
+            f"M 100644 inline {name}\ndata 1\nx\n"
+            for name, when in (("old.html", 1767323045), ("new.html", 1767409445)))
+        clean = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        with mock.patch.dict(os.environ, clean, clear=True), mock.patch.object(build, "REPO", repo):
+            for args, text in ((["init", "-q", "-b", "main"], ""), (["fast-import", "--quiet"], history)):
+                build.subprocess.run(["git", *args], cwd=repo, input=text.encode(), check=True, capture_output=True)
+            self.assertEqual(build.last_changed([repo / "old.html"]), "2026-01-02T03:04:05+00:00")
+            self.assertEqual(build.last_changed([repo / "old.html", repo / "new.html"]), "2026-01-03T03:04:05+00:00")
 
     def test_last_changed_is_empty_outside_the_repository(self):
         self.assertEqual(build.last_changed(build.page_files(self.tree.source, "/demo/")), "")
