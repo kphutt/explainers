@@ -20,7 +20,7 @@ Next ID: EX-31
 
 ## Needs the maintainer
 
-- EX-12: May an agent rename this repository to explainables? Recommended: yes. Old links forward, what could break was checked item by item, and four more rows wait on it.
+- EX-12: May an agent rename this repository to explainables? Recommended: yes. Old links forward, and four more rows wait on it. Everything that could break was checked but one: automatic review may stop firing under the new name, and then you would re-arm it.
 - EX-30: Which explainable comes next: draft 1, 2, 3 or none? Recommended: draft 1, because its data is public and one slider can carry it. That a slider teaches more than a table is a guess.
 
 ## In progress
