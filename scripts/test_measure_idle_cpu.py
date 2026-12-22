@@ -288,7 +288,7 @@ class Measure(unittest.TestCase):
         with self.assertRaises(SystemExit) as caught:
             self.run_measure(ws, refuse)
         self.assertIn("did not start", str(caught.exception))
-        self.assertEqual(self.urlopen_calls, 100)
+        self.assertEqual(self.urlopen_calls, 300)
         self.assertTrue(self.proc.kill.called)
 
 

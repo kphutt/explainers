@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import json
 import os
 import shutil
@@ -132,7 +133,9 @@ def metrics(ws: WebSocket) -> dict:
     return {m["name"]: m["value"] for m in ws.call("Performance.getMetrics")["metrics"]}
 
 
-def measure(url: str, chrome: str, seconds: float, settle: float) -> dict:
+@contextlib.contextmanager
+def browser(chrome: str):
+    """Start a throwaway headless browser. Yields a WebSocket to its one blank page."""
     profile = tempfile.mkdtemp(prefix="idle-cpu-")
     proc = subprocess.Popen(
         [chrome, "--headless=new", f"--remote-debugging-port={PORT}", f"--user-data-dir={profile}",
@@ -140,15 +143,25 @@ def measure(url: str, chrome: str, seconds: float, settle: float) -> dict:
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     try:
-        for _ in range(100):
+        for _ in range(300):  # 30 seconds: a cold CI machine starts Chrome slowly
             try:
                 tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json"))
-                break
             except OSError:
-                time.sleep(0.1)
+                tabs = []
+            page = next((t for t in tabs if t["type"] == "page"), None)
+            if page:
+                break
+            time.sleep(0.1)
         else:
             raise SystemExit("the browser did not start")
-        ws = WebSocket(next(t for t in tabs if t["type"] == "page")["webSocketDebuggerUrl"])
+        yield WebSocket(page["webSocketDebuggerUrl"])
+    finally:
+        proc.kill()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+def measure(url: str, chrome: str, seconds: float, settle: float) -> dict:
+    with browser(chrome) as ws:
         ws.call("Page.enable")
         ws.call("Performance.enable", timeDomain="threadTicks")
         ws.call("Page.navigate", url=url)
@@ -178,9 +191,6 @@ def measure(url: str, chrome: str, seconds: float, settle: float) -> dict:
             "Composite": counts.get("CompositeLayers", 0) + counts.get("Commit", 0),
             "vis": vis,
         }
-    finally:
-        proc.kill()
-        shutil.rmtree(profile, ignore_errors=True)
 
 
 def main() -> int:

@@ -19,7 +19,8 @@ the robots file, the sitemap and an llms.txt, which welcome every crawler and li
 explainables. `scripts/check.py` checks that output against the rules below. The `Dockerfile`
 serves the checked output with [static-web-server](https://static-web-server.net).
 
-Each pull request runs the checks and smoke-tests the container. A merge to `main` deploys to
+Each pull request runs the checks, smoke-tests the container and opens every page in Chrome,
+where a console error or a blocked load fails it. A merge to `main` deploys to
 Cloud Run, blue-green. The new revision is smoke-tested at its own URL before it gets any
 visitors, so a failed test leaves the old one serving. [AGENTS.md](AGENTS.md) has the details.
 
@@ -40,7 +41,7 @@ python scripts/local_verify.py                              # build, checks and 
 5. Run `python scripts/local_verify.py`. It catches markup that breaks a rule.
 6. Run the container, as [AGENTS.md](AGENTS.md) shows, and use the page through it with the
    browser console open. The server's headers make the browser block anything the check
-   script misses.
+   script misses. CI opens the page too, but it clicks nothing, so try every control.
 
 The rules:
 
