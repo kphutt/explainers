@@ -538,7 +538,7 @@ class Generated(GateTest):
 
     def test_a_missing_llms_txt_fails(self):
         (self.tree.root / "llms.txt").unlink()
-        self.assertFails("llms.txt missing: language models would have no index of the explainers or of who made them")
+        self.assertFails("llms.txt missing from the output -- language models would have no index of the explainers or of who made them")
 
     def test_the_sitemap_carries_lastmod_when_known(self):
         text = build.sitemap_xml(["/", "/demo/"], {"/": "2026-01-02T03:04:05-08:00", "/demo/": ""})
@@ -654,7 +654,7 @@ class Discovery(GateTest):
 
     def test_missing_sitemap(self):
         self.sitemap().unlink()
-        self.assertFails("sitemap.xml missing: search engines would have to find each explainer on their own")
+        self.assertFails("sitemap.xml missing from the output -- search engines would have to find each explainer on their own")
 
     def test_missing_robots_txt(self):
         (self.tree.root / "robots.txt").unlink()
