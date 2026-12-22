@@ -9,6 +9,8 @@ from __future__ import annotations
 import contextlib
 import io
 import sys
+import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -114,6 +116,17 @@ class Serve(unittest.TestCase):
             self.assertEqual((caught.exception.code, caught.exception.headers["X-Test"]), (404, "yes"))
             caught.exception.close()
 
+    def test_it_stops_its_server_afterwards(self):
+        threads = threading.active_count()
+        with b.serve({}, {}) as base:
+            self.assertEqual(threading.active_count(), threads + 1)
+        with self.assertRaises(urllib.error.URLError):
+            urllib.request.urlopen(base + "/", timeout=5)
+        deadline = time.monotonic() + 5
+        while threading.active_count() > threads and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(threading.active_count(), threads)
+
 
 class SelfTest(unittest.TestCase):
     def run_with(self, answers):
@@ -178,7 +191,7 @@ class Main(unittest.TestCase):
         code, out, ws, opened = self.run_main(["http://h:1/"])
         self.assertEqual(code, 0)
         self.assertEqual(opened, ["http://h:1/", "http://h:1/one/", "http://h:1/two/"])
-        self.assertIn("3 page(s)", out)
+        self.assertTrue(out.startswith("Browser check passed against http://h:1: 3 page(s) opened"), out)
         self.assertIn("(/, /one/, /two/)", out)
         self.assertIn("4 broken pages", out)
         self.assertEqual((self.chrome, self.settles), ("found", {1}))
