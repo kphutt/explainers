@@ -137,9 +137,10 @@ Today `REDIRECTS` holds one entry: the site's first name, `explorables.kphutt.co
 path with a 301 to the same path and query on `explainers.kphutt.com`
 (`docs/decisions/0005-rename-to-explainers.md`). The rule matches the Host header, so the new
 name and the run.app URL serve the pages. So does the second name, `explainables.kphutt.com`,
-until its own redirect lands; its pages already name the new address as canonical. `scripts/smoke.py --local` checks the 301 against the
-container with the old Host header, and `--edge`, after each deploy, checks the live old name's
-301 and that its certificate has more than 14 days left. Google Cloud resource names (the
+until its own redirect lands; its pages already name the new address as canonical.
+`scripts/smoke.py --local` checks the 301 against the container with the old Host header, and
+`--edge`, after each deploy, checks the live old name's 301 and that its certificate has more
+than 14 days left. Google Cloud resource names (the
 `explorables` service, image repository and deployer) keep the first word: renaming them would mean
 replacing the live service.
 

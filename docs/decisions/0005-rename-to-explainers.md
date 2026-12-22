@@ -2,17 +2,18 @@
 
 ## Status
 Accepted. Supersedes 0004, and changes the origin named in 0001 and 0003. Those records are
-left as written.
+left as written, except that 0004's status now points here.
 
 ## Context
 The site has had two names: explorables, then explainables (0004). The maintainer chose
 "explainers" for the site, the repository and the collection, and "explainer" for one page.
 
 What the evidence says, and where it stops:
-- A GitHub repository search on 2026-12-22, over repositories created in the last year, found
-  3,347 matches for "interactive explainer" and 608 for "explorable explanation". That
-  supports "explain" over "explore". It says nothing about "explainer" over "explainable",
-  because GitHub treats the two as one word.
+- GitHub repository searches on 2026-12-22 found 779 repositories for
+  `"interactive explainer" created:>=2025-12-22` and 69 for
+  `"explorable explanation" created:>=2025-12-22`. That supports "explain" over "explore". It
+  says little about "explainer" over "explainable": `"interactive explainable"` with the same
+  date finds 759, which suggests GitHub matches the two words almost alike.
 - For that choice there are only examples: explainertools.com and
   nipunbatra.github.io/interactive-articles both say "interactive explainers".
 - "Explorables" is still the name of the genre, at explorabl.es for one.
