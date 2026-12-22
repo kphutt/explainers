@@ -120,8 +120,9 @@ class Serve(unittest.TestCase):
         threads = threading.active_count()
         with b.serve({}, {}) as base:
             self.assertEqual(threading.active_count(), threads + 1)
-        with self.assertRaises(urllib.error.URLError):
+        with self.assertRaises(urllib.error.URLError) as caught:
             urllib.request.urlopen(base + "/", timeout=5)
+        self.assertIsInstance(caught.exception.reason, ConnectionRefusedError)
         deadline = time.monotonic() + 5
         while threading.active_count() > threads and time.monotonic() < deadline:
             time.sleep(0.01)
