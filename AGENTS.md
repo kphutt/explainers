@@ -90,6 +90,25 @@ The pre-push hook runs `scripts/local_verify.py`, which runs the `ci` job's comm
 `.github/workflows/ci.yml` verbatim. It adds CI's precondition, an empty output directory:
 `scripts/build.py` empties `public/` first, so a deleted page cannot outlive itself locally.
 
+## Mutation check
+A green test run does not show that the tests would catch a bug. Before opening a pull request that
+changes Python in `scripts/`, commit, then run the shared mutation command. It breaks each changed
+line in small ways and reports every break no test noticed. It lives in kphutt/skills
+(`scripts/mutation/`, tried here at commit fb3c9e5) and needs `uv`; `<skills>` is a checkout of that
+repository:
+
+```bash
+python <skills>/scripts/mutation/mutate.py scripts/NAME.py --tests scripts/test_NAME.py --base origin/main --timeout 600
+```
+
+- Name the one test file that covers the change. The whole test folder would run once per break, and
+  `scripts/test_check.py` alone takes about 30 seconds.
+- Each survivor needs a test, or a line in the pull request saying why no test could notice it.
+- The first run on a machine downloads the pinned packages into `.mutation/`, which is never committed.
+- `scripts/check_backlog.py` is a copy; its mutation runs belong to kphutt/skills.
+- No tool covers YAML, TOML, the pages or their JavaScript. Prove a changed rule there by breaking the
+  changed line by hand and showing a test or the gate fails.
+
 ## The header policy
 Every response, including the 404 page, carries real HTTP headers from `server/sws.toml`.
 The Content-Security-Policy is kphutt.com's with these changes: `script-src 'self'`,
