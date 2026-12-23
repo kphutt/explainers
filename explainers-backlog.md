@@ -16,7 +16,7 @@ Open work for explainers. Closed work is in [explainers-archive.md](explainers-a
 
 **Background:** three pages are live: the landing page and two explainers. The site and this repository took the name explainers on 2026-12-22 (`docs/decisions/0005-rename-to-explainers.md`). Terms such as the deploy identity and the review tooling are defined in [explainers-notes.md](explainers-notes.md).
 
-Next ID: EX-39
+Next ID: EX-40
 
 ## Needs the maintainer
 
@@ -44,7 +44,7 @@ Next ID: EX-39
 
 | # | Item | Who | Description | Next step | Done when |
 |---|---|---|---|---|---|
-| EX-37 | End the storm with the answer on backup-power | agent | At the last hour, show one tally of the five homes, fewest trips outside first, each with its time dark. The title asks who has to go outside, but the last caption talks about gallons, and the totals (41 trips for the natural-gas portable, 30 for gasoline, 1 for the battery) show together only in a ranking far down the page, once a visitor picks 2 weeks there. | Build the tally in `pages/backup-power/app.js` from the values the street rows show, placed so the first home stays on a phone's first screen | `scripts/browser_check.py` moves the clock to its last hour and fails unless a tally lists all five homes, fewest trips first, with trips equal to the driver and other counts in their street rows and a time dark for each; it also fails if the tally shows at an earlier hour or its text is cut off at 375 px wide; it fails on today's page |
+| EX-39 | Fix two small faults on backup-power | agent | On a 320 px wide phone three buttons' text runs over the edge: "Chores: auto" and "Chores: I tap" (about 93 px of text in 89 px, and still over at 340 px), and "2 weeks" by a hair. The ranking says "1 trips" for the battery, and the comparison with the standby can say "1 more trips" or "1 fewer trips". | Keep all three texts inside their buttons in `pages/backup-power/style.css`, and use the singular in the ranking line and the comparison line (`vsStandby`) of `pages/backup-power/app.js` | At 320, 340 and 375 px wide no button's text crosses its button's left or right edge, with chores on auto and on tap; the ranking says "1 trip" with 2 weeks picked, and the comparison says "1 more trip" for the battery with 1 day picked; all are measured in Chrome before and after, with the figures in the pull request |
 
 ## Needs definition
 
