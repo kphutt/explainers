@@ -32,8 +32,9 @@ SYNC = "chore(backlog)"
 
 def merges(rev: str) -> list[tuple[str, list[str]]]:
     """Each change on main up to rev, newest first: its title line and the files it touched."""
-    log = subprocess.run(["git", "log", "--first-parent", "--name-only", "--format=%x01%h %s", rev, "--"],
-                         cwd=REPO, capture_output=True, encoding="utf-8", check=True).stdout
+    # Without quotePath=false, git wraps a name with an accent in quotes, so it no longer starts with pages/.
+    log = subprocess.run(["git", "-c", "core.quotePath=false", "log", "--first-parent", "--name-only",
+                          "--format=%x01%h %s", rev, "--"], cwd=REPO, capture_output=True, encoding="utf-8", check=True).stdout
     found = []
     for entry in log.split("\x01")[1:]:
         title, *files = entry.splitlines()
@@ -58,10 +59,11 @@ def main() -> int:
     for title, page in rows:
         print("page " if page else "     ", title)
     pages = sum(page for _, page in rows)
-    print(f"{pages} of the last {LAST} changes touched a page; the mark is {MARK}.")
-    if pages < MARK:
-        print("Put page work first. A row that only adds a test or a check waits, unless something broke live.")
+    said = f"{pages} of the last {LAST} changes touched a page; the mark is {MARK}."
+    if pages < MARK:  # one line either way, because the backlog step copies the last one
+        print(said, "Put page work first. A row that only adds a test or a check waits, unless something broke live.")
         return 1
+    print(said)
     return 0
 
 

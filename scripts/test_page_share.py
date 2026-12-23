@@ -46,12 +46,12 @@ class Merges(unittest.TestCase):
             def git(*args):
                 return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *args], cwd=d, check=True, capture_output=True, encoding="utf-8").stdout.strip()
             git("init", "-q", "-b", "main")
-            for name, title in [("one.txt", "first – é"), ("two.txt", "second"), ("three.txt", "third")]:
+            for name, title in [("one.txt", "first – é"), ("two.txt", "second"), ("pagé.txt", "third"), ("four.txt", "fourth")]:
                 Path(d, name).write_text("x", encoding="utf-8")
                 git("add", name)
                 git("commit", "-q", "-m", title, "-m", "body: not-a-file.txt")
-            self.assertEqual([(t.split(" ", 1)[1], f) for t, f in p.merges("HEAD~1")],
-                             [("second", ["two.txt"]), ("first – é", ["one.txt"])])
+            self.assertEqual([(t.split(" ", 1)[1], f) for t, f in p.merges("HEAD~1")][:2],
+                             [("third", ["pagé.txt"]), ("second", ["two.txt"])])
             with self.assertRaises(subprocess.CalledProcessError):
                 p.merges("no-such-commit")
 
@@ -69,7 +69,8 @@ class Main(unittest.TestCase):
         self.assertEqual((out.splitlines()[0], out.splitlines()[-2]), ("page  a1 feat: a page", "      b2 test: a check"))
         code, out = self.run_main([PAGE] * 7 + [TOOL] * 13)
         self.assertEqual(code, 1)
-        self.assertIn("\n7 of the last 20 changes touched a page; the mark is 8.\nPut page work first. A row", out)
+        self.assertEqual(out.splitlines()[-1], "7 of the last 20 changes touched a page; the mark is 8. Put page work first. "
+                         "A row that only adds a test or a check waits, unless something broke live.")
 
     def test_too_little_history_fails_even_when_it_is_all_pages(self):
         code, out = self.run_main([PAGE] * 19)
