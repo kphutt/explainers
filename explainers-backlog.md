@@ -16,7 +16,7 @@ Open work for explainers. Closed work is in [explainers-archive.md](explainers-a
 
 **Background:** three pages are live: the landing page and two explainers. The site and this repository took the name explainers on 2026-12-22 (`docs/decisions/0005-rename-to-explainers.md`). Terms such as the deploy identity and the review tooling are defined in [explainers-notes.md](explainers-notes.md).
 
-Next ID: EX-39
+Next ID: EX-40
 
 ## Needs the maintainer
 
@@ -44,7 +44,7 @@ Next ID: EX-39
 
 | # | Item | Who | Description | Next step | Done when |
 |---|---|---|---|---|---|
-| EX-37 | End the storm with the answer on backup-power | agent | At the last hour, show one tally of the five homes, fewest trips outside first, each with its time dark. The title asks who has to go outside, but the last caption talks about gallons, and the totals (41 trips for the natural-gas portable, 30 for gasoline, 1 for the battery) show together only in a ranking far down the page, once a visitor picks 2 weeks there. | Build the tally in `pages/backup-power/app.js` from the values the street rows show, placed so the first home stays on a phone's first screen | `scripts/browser_check.py` moves the clock to its last hour and fails unless a tally lists all five homes, fewest trips first, with trips equal to the driver and other counts in their street rows and a time dark for each; it also fails if the tally shows at an earlier hour or its text is cut off at 375 px wide; it fails on today's page |
+| EX-39 | Fix two small faults on backup-power | agent | On a 320 px wide phone the label "Chores: auto" is 100 px wide in a button with 89 px of room, so it runs over the button's edge; at 360 px it fits. The ranking says "1 trips" for the battery at 2 weeks. | Let the label fit in `pages/backup-power/style.css`, and use the singular in the ranking line of `pages/backup-power/app.js` | At 320 and 375 px wide no button's text is wider than the button, and with 2 weeks picked the ranking says "1 trip"; both are measured in Chrome before and after, with the figures in the pull request |
 
 ## Needs definition
 
