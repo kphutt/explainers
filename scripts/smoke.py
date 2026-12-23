@@ -31,8 +31,8 @@ What it checks, against BASE:
   - a folder with no index page (/assets/) is a 404, not a listing;
   - for each (old host, new origin) in REDIRECTS (scripts/build.py): with --local, a request to
     the server at BASE carrying the old host as Host, and with --edge, a request to the live old
-    host itself, answers 301 with Location <new origin><same path and query>, for / and for a
-    page with a query string. The 301 must carry the catch-all rule's
+    host itself, answers 301 with Location <new origin><same path and query>, for / and for
+    every explainer with a query string. The 301 must carry the catch-all rule's
     Strict-Transport-Security, which the rule's scope = "all" sends on it. --edge also needs
     the old host's certificate to be valid for more than 14 days. With REDIRECTS empty none of
     this checks anything.
@@ -197,12 +197,12 @@ def method_problems(base: str) -> list[str]:
     return problems
 
 
-def redirect_probes(slug: str | None) -> list[str]:
-    """Paths to ask an old host for: the landing page, and a page with a query string."""
-    return ["/"] + ([f"/{slug}/?x=1"] if slug else [])
+def redirect_probes(slugs: list[str]) -> list[str]:
+    """Paths to ask an old host for: the landing page, and every other page with a query string."""
+    return ["/", *(f"/{slug}/?x=1" for slug in slugs)]
 
 
-def redirect_problems(base: str, host: str, origin: str, slug: str | None, local: bool) -> list[str]:
+def redirect_problems(base: str, host: str, origin: str, slugs: list[str], local: bool) -> list[str]:
     """Each probe path answers 301 to the same path and query on origin.
 
     local: ask the server at base, with host as the Host header. Otherwise ask https://host.
@@ -211,7 +211,7 @@ def redirect_problems(base: str, host: str, origin: str, slug: str | None, local
     """
     problems = []
     hsts = expected_headers()[HSTS]
-    for path in redirect_probes(slug):
+    for path in redirect_probes(slugs):
         url = base + path if local else f"https://{host}{path}"
         got, headers = request("GET", url, host if local else None)
         want = origin + path
@@ -318,7 +318,7 @@ def main() -> int:
 
     if local or edge:
         for host, origin in REDIRECTS:
-            failures.extend(redirect_problems(base, host, origin, found[0] if found else None, local))
+            failures.extend(redirect_problems(base, host, origin, found, local))
     if edge:
         failures.extend(cert_problems([host for host, _ in REDIRECTS]))
 
