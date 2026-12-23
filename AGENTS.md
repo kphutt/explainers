@@ -93,8 +93,9 @@ python -m pre_commit install --hook-type pre-commit --hook-type pre-push
 The pre-push hook runs `scripts/local_verify.py --quick`: the build, its gate, the workflow check
 and the backlog check, about a second in all. The unit tests take most of a minute, so a push does
 not run them; the required `ci` job does, on every pull request. Without `--quick` the script runs
-them too. Every command is the `ci` job's, verbatim. The script adds CI's precondition, an empty output directory:
-`scripts/build.py` empties `public/` first, so a deleted page cannot outlive itself locally.
+them too. Every command is the `ci` job's, verbatim. The script adds CI's precondition, an
+empty output directory: `scripts/build.py` empties `public/` first, so a deleted page cannot
+outlive itself locally.
 
 ## Mutation check
 A green test run does not show that the tests would catch a bug. Before opening a pull request that
