@@ -44,7 +44,7 @@ Next ID: EX-40
 
 | # | Item | Who | Description | Next step | Done when |
 |---|---|---|---|---|---|
-| EX-39 | Fix two small faults on backup-power | agent | On a 320 px wide phone the label "Chores: auto" is 100 px wide in a button with 89 px of room, so it runs over the button's edge; at 360 px it fits. The ranking says "1 trips" for the battery at 2 weeks. | Let the label fit in `pages/backup-power/style.css`, and use the singular in the ranking line of `pages/backup-power/app.js` | At 320 and 375 px wide no button's text is wider than the button, and with 2 weeks picked the ranking says "1 trip"; both are measured in Chrome before and after, with the figures in the pull request |
+| EX-39 | Fix two small faults on backup-power | agent | On a 320 px wide phone the labels "Chores: auto" and "Chores: I tap" are about 93 px wide in a button with 89 px inside its border, so they run over its edge; at 360 px they fit. The ranking says "1 trips" for the battery, and the comparison with the standby can say "1 more trips" or "1 fewer trips". | Let both labels fit in `pages/backup-power/style.css`, and use the singular in the ranking line and the comparison line (`vsStandby`) of `pages/backup-power/app.js` | At 320 and 375 px wide no button's text is wider than the button, with chores on auto and on tap; the ranking says "1 trip" with 2 weeks picked, and the comparison says "1 more trip" for the battery with 1 day picked; all are measured in Chrome before and after, with the figures in the pull request |
 
 ## Needs definition
 
