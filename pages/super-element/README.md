@@ -8,7 +8,7 @@ Live at <https://explainers.kphutt.com/super-element/>.
 
 ## Files
 
-- `index.html`: the text, and one inline SVG drawing and the table of numbers the wall uses.
+- `index.html`: the text, one inline SVG drawing and the table of numbers the wall uses.
 - `wall.js`: the wall you can take a panel out of. It reads every number it shows from that table.
   Without the script the page still has the text and the table.
 - `style.css`: the stylesheet, which also loads the self-hosted fonts.

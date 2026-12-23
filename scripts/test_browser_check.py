@@ -228,11 +228,47 @@ class CheckAnswers(unittest.TestCase):
         self.ran.assert_not_called()
 
 
+class LookOnPhone(unittest.TestCase):
+    PARTS = [("one", "#a", 5)]
+
+    def look(self, loads=(), seen=()):
+        """look_on_phone() with the page's load problems and what its script sees, and the order of the calls."""
+        ws, calls = mock.Mock(), []
+        ws.call.side_effect = lambda method, **params: calls.append((method, params))
+        with mock.patch.object(b, "open_page", side_effect=lambda *a: calls.append(("open", a[1:])) or list(loads)), \
+                mock.patch.object(b, "run_in_page", side_effect=lambda ws, *a: calls.append(("look", a)) or list(seen)):
+            return b.look_on_phone(ws, URL, self.PARTS, 2), calls
+
+    def test_it_opens_the_page_at_the_phones_size_looks_and_puts_the_size_back(self):
+        found, calls = self.look(seen=["one is low"])
+        self.assertEqual(found, ["one is low"])
+        self.assertEqual(calls, [
+            ("Emulation.setDeviceMetricsOverride", {"width": 375, "height": 667, "deviceScaleFactor": 2, "mobile": True}),
+            ("open", (URL, 2)), ("look", (b.LOOK, self.PARTS)), ("Emulation.clearDeviceMetricsOverride", {})])
+
+    def test_a_page_that_does_not_open_is_not_looked_at(self):
+        found, calls = self.look(loads=["bad"], seen=["one is low"])
+        self.assertEqual((found, [name for name, _ in calls][1:]), (["bad"], ["open", "Emulation.clearDeviceMetricsOverride"]))
+
+    def test_the_lines_name_pages_that_exist_and_parts_with_a_height(self):
+        for path, parts in b.FIRST_SCREEN.items():
+            self.assertIn(path.strip("/"), b.slugs())
+            self.assertTrue(parts)
+            self.assertTrue(all(least > 0 for _, _, least in parts))
+
+    def test_the_power_page_must_show_its_clock_play_button_and_first_home(self):
+        # 44 px is the button's own size on a phone. Dropping a part, or its least height, is a decision.
+        self.assertEqual(b.FIRST_SCREEN["/backup-power/"], [
+            ("the clock", '[data-t="clock"]', 20), ("the play button", '[data-on-click="togglePlay"]', 44),
+            ("the first home", '[role="list"] > [role="listitem"]', 150)])
+
+
 class SelfTest(unittest.TestCase):
-    def run_with(self, answers, pressed=b.BUTTON_PROBLEMS, said=b.ANSWER_PROBLEMS):
+    def run_with(self, answers, pressed=b.BUTTON_PROBLEMS, said=b.ANSWER_PROBLEMS, seen=b.PHONE_PROBLEMS):
         """self_test() with open_page() answering each path from answers."""
         with mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: answers["/" + url.rsplit("/", 1)[1]]) as opened, \
                 mock.patch.object(b, "check_answers", side_effect=[said[:1], said[1:]]) as checking, \
+                mock.patch.object(b, "look_on_phone", return_value=list(seen)) as looking, \
                 mock.patch.object(b, "press_controls", return_value=pressed) as pressing:
             wrong = b.self_test(mock.Mock(), 1)
         self.assertEqual(opened.call_count, len(b.SELF_TEST))
@@ -240,6 +276,8 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(pressing.call_args.args[2], b.SELF_TEST_CONTROLS)
         self.assertEqual([c.args[1:] for c in checking.call_args_list],
                          [(pressing.call_args.args[1], *asked) for asked in b.SELF_TEST_ANSWERS])
+        self.assertTrue(looking.call_args.args[1].endswith("/phone"))
+        self.assertEqual(looking.call_args.args[2:], (b.SELF_TEST_PARTS, 1))
         return wrong
 
     def good(self):
@@ -267,6 +305,21 @@ class SelfTest(unittest.TestCase):
                          [f"self-test page /buttons should answer {b.ANSWER_PROBLEMS}, and reported ['odd']"])
         self.assertEqual(b.SELF_TEST_ANSWERS, [("#working, #dead", ["New", "Newer"]), ("#working", ["New", "New"])])
         self.assertEqual(b.ANSWER_PROBLEMS, ["button 2 does not bring up: Newer", "#working matches 1 buttons, not 2"])
+
+    def test_a_phone_page_that_reports_anything_else_is_wrong(self):
+        self.assertEqual(self.run_with(self.good(), seen=["odd"]),
+                         [f"self-test page /phone should report {b.PHONE_PROBLEMS}, and reported ['odd']"])
+
+    def test_the_phone_page_has_one_part_that_is_right_and_three_that_are_not(self):
+        self.assertEqual(b.PHONE_PROBLEMS, ["low runs from 600 to 700 px, off a screen 667 px tall",
+                                            "squashed is 10 px tall, less than 50", "gone: nothing matches #gone"])
+        (kind, body), (css, style) = b.SELF_TEST_FILES["/phone"], b.SELF_TEST_FILES["/phone.css"]
+        self.assertEqual((kind, css), ("text/html; charset=utf-8", "text/css; charset=utf-8"))
+        self.assertEqual([css[1:] for _, css, _ in b.SELF_TEST_PARTS if f'id="{css[1:]}"' in body], ["shown", "low", "squashed"])
+        self.assertEqual(b.SELF_TEST_PARTS, [(name, f"#{name}", 50) for name in ("shown", "low", "squashed", "gone")])
+        self.assertIn('href="/phone.css"', body)
+        self.assertIn("#low { top: 600px; }", style)
+        self.assertIn(" width: 600px;", style)  # wider than the phone, which must not hide the low part
 
     def test_the_button_page_has_a_dead_button_a_late_one_and_two_with_no_line(self):
         self.assertEqual(b.BUTTON_PROBLEMS, ["dead: pressing it changed no words on the page",
@@ -296,7 +349,7 @@ class SelfTest(unittest.TestCase):
                 self.assertEqual(r.status, 200)
             return []
         with mock.patch.object(b, "open_page", side_effect=fetch), mock.patch.object(b, "press_controls"), \
-                mock.patch.object(b, "check_answers", return_value=[]):
+                mock.patch.object(b, "check_answers", return_value=[]), mock.patch.object(b, "look_on_phone"):
             b.self_test(mock.Mock(), 1)
         self.assertEqual(set(seen.values()), {b.expected_headers()["Content-Security-Policy"]})
 
@@ -323,7 +376,7 @@ class CommandLine(unittest.TestCase):
 
 
 class Main(unittest.TestCase):
-    def run_main(self, argv, wrong=(), pages=None, presses=None, answers=()):
+    def run_main(self, argv, wrong=(), pages=None, presses=None, answers=(), phone=()):
         ws, out = mock.Mock(), io.StringIO()
 
         @contextlib.contextmanager
@@ -337,11 +390,14 @@ class Main(unittest.TestCase):
                 mock.patch.object(b, "ANSWERS", {"/two/": ("#a", ["one", "two"])}), \
                 mock.patch.object(b, "check_answers", return_value=list(answers)) as checked, \
                 mock.patch.object(b, "press_controls", side_effect=lambda ws, url, c: (presses or {}).get(url, [])) as pressed, \
+                mock.patch.object(b, "FIRST_SCREEN", {"/one/": ["its parts"], "/two/": ["more"]}), \
+                mock.patch.object(b, "look_on_phone", return_value=list(phone)) as looked, \
                 mock.patch.object(b, "self_test", return_value=list(wrong)) as self_test, \
                 mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: (pages or {}).get(url, [])) as opened, \
                 contextlib.redirect_stdout(out):
             code = b.main()
         self.settles = {self_test.call_args.args[1], *(c.args[2] for c in opened.call_args_list)}
+        self.looked = [c.args[1:] for c in looked.call_args_list]
         self.pressed = [c.args[1:] for c in pressed.call_args_list]
         self.checked = [c.args[1:] for c in checked.call_args_list]
         return code, out.getvalue(), ws, [c.args[1] for c in opened.call_args_list]
@@ -356,6 +412,8 @@ class Main(unittest.TestCase):
         self.assertIn("Pressed 1 kinds of control", out)
         self.assertIn("\n2 buttons brought up the exact answer", out)
         self.assertEqual(self.checked, [("http://h:1/two/", "#a", ["one", "two"])])
+        self.assertIn("At 375 by 667, the first screen of /one/, /two/ shows what it must.", out)
+        self.assertEqual(self.looked, [("http://h:1/one/", ["its parts"], 1), ("http://h:1/two/", ["more"], 1)])
         self.assertEqual(self.pressed, [("http://h:1/", []), ("http://h:1/one/", []), ("http://h:1/two/", ["its controls"]),
                                         ("http://h:1/404.html", [])])
         self.assertEqual((self.chrome, self.settles), ("found", {1}))
@@ -386,12 +444,18 @@ class Main(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("(1 problem(s))", out)
         self.assertIn("  - /two/: play: dead\n", out)
-        self.assertEqual(self.checked, [])
+        self.assertEqual((self.checked, self.looked), ([], []))
 
     def test_a_wrong_answer_fails_and_names_the_page(self):
         code, out, _, _ = self.run_main(["http://h:1"], answers=["button 1"])
         self.assertEqual(code, 1)
         self.assertIn("  - /two/: button 1\n", out)
+        self.assertEqual(self.looked, [])
+
+    def test_a_part_off_a_phones_first_screen_fails_and_names_the_page(self):
+        code, out, _, _ = self.run_main(["http://h:1"], phone=["the first home is low"])
+        self.assertEqual(code, 1)
+        self.assertIn("  - /one/ on a phone: the first home is low\n", out)
 
     def test_a_failed_self_test_fails_the_run_and_opens_no_page(self):
         code, out, _, opened = self.run_main(["http://h:1"], wrong=["self-test page broke"])
