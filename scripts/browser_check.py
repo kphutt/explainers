@@ -16,6 +16,9 @@ starts from a fresh copy of the page, and fails if the words on the page stay th
 complains. A button, field or list that no line of CONTROLS covers fails too, so a new one needs a line.
 It presses from script, so it does not notice a control that something else on the page covers up.
 
+Last it opens the pages in FIRST_SCREEN at the size of a small phone, and fails unless the parts named
+there are whole and on screen before any scrolling.
+
 First it checks itself: it serves small pages of its own, with the headers from server/sws.toml,
 and stops unless the broken ones fail and the sound one passes. So a browser that stopped
 reporting problems fails the run rather than passing every page.
@@ -67,6 +70,28 @@ CONTROLS: dict[str, list[tuple[str, list[str], str]]] = {
         ("what matters most", [], '.sbopts:not(.sbrow *) [data-on-click="c.pick"]'),
     ],
 }
+
+# Page path to what a small phone must show before any scrolling: a name, a CSS selector (the first match
+# counts) and the least height in pixels, so nothing passes by being squashed.
+PHONE = (375, 667)
+FIRST_SCREEN: dict[str, list[tuple[str, str, int]]] = {
+    "/backup-power/": [
+        ("the clock", '[data-t="clock"]', 20),
+        ("the play button", '[data-on-click="togglePlay"]', 44),
+        ("the first home", '[role="list"] > [role="listitem"]', 150),
+    ],
+}
+
+# Runs in the page. Returns what is wrong with each part of FIRST_SCREEN.
+LOOK = """((parts) => parts.flatMap(([name, css, least]) => {
+  const el = document.querySelector(css);
+  if (!el) return [`${name}: nothing matches ${css}`];
+  const { top, bottom, height } = el.getBoundingClientRect();
+  if (height < least) return [`${name} is ${Math.round(height)} px tall, less than ${least}`];
+  if (top < 0 || bottom > innerHeight)
+    return [`${name} runs from ${Math.round(top)} to ${Math.round(bottom)} px, off a screen ${innerHeight} px tall`];
+  return [];
+}))"""
 
 # Runs in the page. Presses first, then target, and returns what went wrong, or "" if the words on the
 # page changed. Of several matches it takes the first one shown that is not already chosen.
@@ -135,6 +160,14 @@ BUTTON_PROBLEMS = [
     "no line of CONTROLS covers <button> Extra",
     "no line of CONTROLS covers <button> Shown later",
 ]
+# And one, opened at the phone's size, with a part on screen and three that are not right.
+PHONE_PAGE = "/phone"
+SELF_TEST_PARTS = [("shown", "#shown", 50), ("low", "#low", 50), ("squashed", "#squashed", 50), ("gone", "#gone", 50)]
+PHONE_PROBLEMS = [
+    "low runs from 600 to 700 px, off a screen 667 px tall",
+    "squashed is 10 px tall, less than 50",
+    "gone: nothing matches #gone",
+]
 BROKEN = {
     "/inline-style": "inline style",
     "/html-string": "TrustedHTML",
@@ -154,6 +187,10 @@ document.getElementById("late").onclick = () => {
     console.error("broken later");
   }, 200);
 };"""),
+    PHONE_PAGE: document('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/phone.css">'
+                         '<p id="shown">Text</p><p id="low">Text</p><p id="squashed">Text</p>'),
+    "/phone.css": ("text/css; charset=utf-8", "p { position: absolute; margin: 0; top: 0; height: 100px; }"
+                                              "#low { top: 600px; } #squashed { height: 10px; }"),
     "/sound.js": (JS, 'document.getElementById("p").style.color = "red";'),
     "/html-string.js": (JS, 'document.getElementById("p").innerHTML = "<b>Text</b>";'),
     "/console-error.js": (JS, 'console.error("broken");'),
@@ -253,6 +290,16 @@ def press_controls(ws: WebSocket, url: str, controls: list[tuple[str, list[str],
     return problems + found + [f"no line of CONTROLS covers {c}" for c in dict.fromkeys(loose)]
 
 
+def look_on_phone(ws: WebSocket, url: str, parts: list[tuple[str, str, int]], settle: float) -> list[str]:
+    """Open url at the size of a small phone, and return each part that is not whole and on its first screen."""
+    width, height = PHONE
+    ws.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=2, mobile=True)
+    try:
+        return open_page(ws, url, settle) or run_in_page(ws, LOOK, parts)
+    finally:
+        ws.call("Emulation.clearDeviceMetricsOverride")
+
+
 def self_test(ws: WebSocket, settle: float) -> list[str]:
     """Problems with the check itself: a broken page that passed, or the sound one that failed."""
     wrong = []
@@ -261,6 +308,9 @@ def self_test(ws: WebSocket, settle: float) -> list[str]:
         found = press_controls(ws, base + BUTTONS, SELF_TEST_CONTROLS)
         if found != BUTTON_PROBLEMS:
             wrong.append(f"self-test page {BUTTONS} should report {BUTTON_PROBLEMS}, and reported {found}")
+        found = look_on_phone(ws, base + PHONE_PAGE, SELF_TEST_PARTS, settle)
+        if found != PHONE_PROBLEMS:
+            wrong.append(f"self-test page {PHONE_PAGE} should report {PHONE_PROBLEMS}, and reported {found}")
         for path in SELF_TEST:
             found = open_page(ws, base + path, settle)
             if path == SOUND:
@@ -291,6 +341,9 @@ def main() -> int:
         if not failures:
             failures = [f"{path}: {p}" for path in paths
                         for p in press_controls(ws, base + path, CONTROLS.get(path, []))]
+        if not failures:
+            failures = [f"{path} on a phone: {p}" for path, parts in FIRST_SCREEN.items()
+                        for p in look_on_phone(ws, base + path, parts, a.settle)]
     if failures:
         print(f"Browser check FAILED against {base} ({len(failures)} problem(s)):")
         for failure in failures:
@@ -299,6 +352,7 @@ def main() -> int:
     print(f"Browser check passed against {base}: {len(paths)} page(s) opened with no console error and no")
     print(f"failed load ({', '.join(paths)}); the self-test's {len(BROKEN)} broken pages all failed.")
     print(f"Pressed {sum(map(len, CONTROLS.values()))} kinds of control, and each changed its page.")
+    print(f"At {PHONE[0]} by {PHONE[1]}, the first screen of {', '.join(FIRST_SCREEN)} shows what it must.")
     return 0
 
 
