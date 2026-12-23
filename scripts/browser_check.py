@@ -15,6 +15,7 @@ Then it uses the controls. CONTROLS says how to press each kind of control a pag
 starts from a fresh copy of the page, and fails if the words on the page stay the same or the browser
 complains. A button, field or list that no line of CONTROLS covers fails too, so a new one needs a line.
 It presses from script, so it does not notice a control that something else on the page covers up.
+ANSWERS holds the exact words some buttons must bring up, for a page whose point is a number.
 
 First it checks itself: it serves small pages of its own, with the headers from server/sws.toml,
 and stops unless the broken ones fail and the sound one passes. So a browser that stopped
@@ -66,7 +67,34 @@ CONTROLS: dict[str, list[tuple[str, list[str], str]]] = {
         ("numbers: who is home", [], '.sbrow .g3 [data-on-click="c.pick"]'),
         ("what matters most", [], '.sbopts:not(.sbrow *) [data-on-click="c.pick"]'),
     ],
+    "/super-element/": [("take out a panel", [], ".w-pick")],
 }
+
+# Page path to a CSS selector and what the page must say after each button that matches it, in page order.
+# The wall's figures are the thesis's; scripts/test_super_element.py works these lines out from its table.
+ANSWERS: dict[str, tuple[str, list[str]]] = {
+    "/super-element/": (".w-pick", [
+        "Middle panel out, floors 10 to 11. The top moves no farther, and each sway takes no longer.",
+        "Outside panel out, floors 10 to 11. The top moves 2% farther, and each sway takes no longer.",
+        "Middle panel out, floors 6 to 7. The top moves 2% farther, and each sway takes 1% longer.",
+        "Outside panel out, floors 6 to 7. The top moves 17% farther, and each sway takes 11% longer.",
+        "Middle panel out, floors 2 to 3. The top moves 3% farther, and each sway takes 2% longer.",
+        "Outside panel out, floors 2 to 3. The top moves 58% farther, and each sway takes 47% longer.",
+    ]),
+}
+
+# Runs in the page. Presses each button that matches, and returns each answer that did not come up.
+ANSWER = """(async (css, said) => {
+  const buttons = [...document.querySelectorAll(css)];
+  if (buttons.length !== said.length) return [`${css} matches ${buttons.length} buttons, not ${said.length}`];
+  const wrong = [];
+  for (const [i, words] of said.entries()) {
+    buttons[i].click();
+    await new Promise((done) => setTimeout(done, 50));
+    if (!document.body.textContent.includes(words)) wrong.push(`button ${i + 1} does not bring up: ${words}`);
+  }
+  return wrong;
+})"""
 
 # Runs in the page. Presses first, then target, and returns what went wrong, or "" if the words on the
 # page changed. Of several matches it takes the first one shown that is not already chosen.
@@ -135,6 +163,9 @@ BUTTON_PROBLEMS = [
     "no line of CONTROLS covers <button> Extra",
     "no line of CONTROLS covers <button> Shown later",
 ]
+# The same page, asked for a wrong answer and then for a button too many.
+SELF_TEST_ANSWERS = [("#working, #dead", ["New", "Newer"]), ("#working", ["New", "New"])]
+ANSWER_PROBLEMS = ["button 2 does not bring up: Newer", "#working matches 1 buttons, not 2"]
 BROKEN = {
     "/inline-style": "inline style",
     "/html-string": "TrustedHTML",
@@ -253,6 +284,11 @@ def press_controls(ws: WebSocket, url: str, controls: list[tuple[str, list[str],
     return problems + found + [f"no line of CONTROLS covers {c}" for c in dict.fromkeys(loose)]
 
 
+def check_answers(ws: WebSocket, url: str, css: str, said: list[str]) -> list[str]:
+    """Open url, press each button that matches css, and return each line of said that did not come up."""
+    return open_page(ws, url, 0) or run_in_page(ws, ANSWER, css, said) + problems_in(ws.events, url)
+
+
 def self_test(ws: WebSocket, settle: float) -> list[str]:
     """Problems with the check itself: a broken page that passed, or the sound one that failed."""
     wrong = []
@@ -261,6 +297,9 @@ def self_test(ws: WebSocket, settle: float) -> list[str]:
         found = press_controls(ws, base + BUTTONS, SELF_TEST_CONTROLS)
         if found != BUTTON_PROBLEMS:
             wrong.append(f"self-test page {BUTTONS} should report {BUTTON_PROBLEMS}, and reported {found}")
+        found = [p for css, said in SELF_TEST_ANSWERS for p in check_answers(ws, base + BUTTONS, css, said)]
+        if found != ANSWER_PROBLEMS:
+            wrong.append(f"self-test page {BUTTONS} should answer {ANSWER_PROBLEMS}, and reported {found}")
         for path in SELF_TEST:
             found = open_page(ws, base + path, settle)
             if path == SOUND:
@@ -291,6 +330,9 @@ def main() -> int:
         if not failures:
             failures = [f"{path}: {p}" for path in paths
                         for p in press_controls(ws, base + path, CONTROLS.get(path, []))]
+        if not failures:
+            failures = [f"{path}: {p}" for path, answers in ANSWERS.items()
+                        for p in check_answers(ws, base + path, *answers)]
     if failures:
         print(f"Browser check FAILED against {base} ({len(failures)} problem(s)):")
         for failure in failures:
@@ -299,6 +341,7 @@ def main() -> int:
     print(f"Browser check passed against {base}: {len(paths)} page(s) opened with no console error and no")
     print(f"failed load ({', '.join(paths)}); the self-test's {len(BROKEN)} broken pages all failed.")
     print(f"Pressed {sum(map(len, CONTROLS.values()))} kinds of control, and each changed its page.")
+    print(f"{sum(len(said) for _, said in ANSWERS.values())} buttons brought up the exact answer they must.")
     return 0
 
 

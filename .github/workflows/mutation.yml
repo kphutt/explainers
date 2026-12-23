@@ -52,6 +52,7 @@ on:
           - test_server_settings.py
           - test_smoke.py
           - test_smoke_main.py
+          - test_super_element.py
 
 permissions:
   contents: read

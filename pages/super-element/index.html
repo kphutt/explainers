@@ -76,6 +76,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="preload" href="../assets/fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<script src="wall.js" defer></script>
 </head>
 <body>
 <nav class="top"><a href="/">Explainers</a></nav>
@@ -83,7 +84,7 @@
 <header>
 <p class="kicker">A 1978 engineering thesis</p>
 <h1>Teaching a 1978 computer how a tall wall sways in an earthquake</h1>
-<p class="lede">In November 1978, Hans-Peter Huttelmaier earned a PhD in engineering at Concordia University in Montréal. This page says what his thesis is about, and where the work to digitize it stands.</p>
+<p class="lede">In November 1978, Hans-Peter Huttelmaier earned a PhD in engineering at Concordia University in Montréal. This page says what his thesis is about, and where the work to digitize it stands. You can also <a href="#try-h">pull a panel out of the wall</a> and see what happens.</p>
 </header>
 
 <section>
@@ -132,8 +133,30 @@
 <section>
 <h2>What it found</h2>
 <p>Tests against full detailed models showed the shortcut is close when heavy floors carry most of the weight, and less close when the weight is spread out. For one five-storey wall, two versions ran in about 50 and 30 percent of the full model’s time, and a third saved nothing.</p>
-<p>The author then studied a 12-storey panel wall under earthquake loading. He changed the connectors’ stiffness, made some storeys solid and removed panels. Losing an outside panel changed the forces a lot; losing an inside one changed little.</p>
+<p>The author then studied a 12-storey panel wall under earthquake loading. He changed the connectors’ stiffness, made some storeys solid and removed panels. Losing an outside panel low down left the whole wall much less stiff. Losing a middle one hardly changed the sway. Either way, some connectors had to carry far more.</p>
 <p>Finally, he found that the building code’s simpler static loads gave a closely matching pattern of connector forces.</p>
+</section>
+
+<section aria-labelledby="try-h">
+<h2 id="try-h">Take out a panel</h2>
+<p>The thesis took one panel at a time out of that wall, 12 storeys high and three panels wide, and worked out how much farther and slower it would sway in a strong earthquake.</p>
+<div id="wall-stage" class="w-stage"></div>
+<noscript><p>The wall you can take apart needs JavaScript, which is off. Open “The numbers from the thesis” below for the same results.</p></noscript>
+<details class="w-numbers">
+<summary>The numbers from the thesis</summary>
+<table id="wall-numbers" data-time="0.580" data-top="0.213">
+<caption>One panel missing, compared with the whole wall. 1.00 means no change. The whole wall takes 0.580 seconds for one sway, and its top moves 0.213 feet (6.5 cm), under the El Centro earthquake scaled to a peak of 1 g. Thesis, Table 5.6, page 181.</caption>
+<thead>
+<tr><th scope="col" rowspan="2">Floors</th><th scope="colgroup" colspan="2">Middle panel</th><th scope="colgroup" colspan="2">Outside panel</th></tr>
+<tr><th scope="col">Time for one sway</th><th scope="col">Top moves</th><th scope="col">Time for one sway</th><th scope="col">Top moves</th></tr>
+</thead>
+<tbody>
+<tr data-floor="10"><th scope="row">10 to 11</th><td>1.00</td><td>1.00</td><td>1.00</td><td>1.02</td></tr>
+<tr data-floor="6"><th scope="row">6 to 7</th><td>1.01</td><td>1.02</td><td>1.11</td><td>1.17</td></tr>
+<tr data-floor="2"><th scope="row">2 to 3</th><td>1.02</td><td>1.03</td><td>1.47</td><td>1.58</td></tr>
+</tbody>
+</table>
+</details>
 </section>
 
 <section class="status" aria-labelledby="status-h">
