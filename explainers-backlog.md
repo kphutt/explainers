@@ -12,7 +12,7 @@ Open work for explainers. Closed work is in [explainers-archive.md](explainers-a
 
 ## Overview
 
-**Goal:** someone who doesn't program can play with any explainer here and leave with one idea they didn't have, and every number they see has a source.
+**Goal:** someone who doesn't program can play with any explainer here and leave with one idea they didn't have, and every number they see has a source or is marked as assumed.
 
 **Background:** three pages are live: the landing page and two explainers. The site and this repository took the name explainers on 2026-12-22 (`docs/decisions/0005-rename-to-explainers.md`). Terms such as the deploy identity and the review tooling are defined in [explainers-notes.md](explainers-notes.md).
 
