@@ -82,14 +82,15 @@ class Main(unittest.TestCase):
         self.asked.assert_called_once_with("abc")
 
     def test_help_shows_how_to_run_it_as_written(self):
-        with self.assertRaises(SystemExit):
-            self.run_main([], "--help")
         out = io.StringIO()
         with contextlib.redirect_stdout(out), self.assertRaises(SystemExit), mock.patch.object(sys, "argv", ["x", "-h"]):
             p.main()
         self.assertIn("\n    python scripts/page_share.py --at REV   # as it stood at an older commit\n", out.getvalue())
-        self.assertIn("--at REV", out.getvalue())
-        self.assertIn("count back from this commit", out.getvalue())
+        self.assertTrue(" ".join(out.getvalue().split()).endswith(" --at REV count back from this commit"), out.getvalue())
+
+    def test_the_file_runs_as_a_script(self):
+        said = subprocess.run([sys.executable, p.__file__, "--help"], capture_output=True, encoding="utf-8")
+        self.assertEqual((said.returncode, said.stdout[:6]), (0, "usage:"))
 
 
 if __name__ == "__main__":

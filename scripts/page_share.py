@@ -43,7 +43,7 @@ def merges(rev: str) -> list[tuple[str, list[str]]]:
 
 def counted(found: list[tuple[str, list[str]]]) -> list[tuple[str, bool]]:
     """The newest LAST changes that are not backlog syncs, each with whether it touched a page."""
-    work = [(title, files) for title, files in found if not title.split(" ", 1)[1].startswith(SYNC)]
+    work = [(title, files) for title, files in found if not title.split(" ")[1].startswith(SYNC)]
     return [(title, any(f.startswith("pages/") and not f.endswith(("README.md", ".txt")) for f in files))
             for title, files in work[:LAST]]
 
