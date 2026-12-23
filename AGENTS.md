@@ -16,12 +16,14 @@ licenses; this file is how the repository works.
   security policy; `scripts/check.py` fails the build if it weakens.
 - `Dockerfile`: the server image plus the checked build, nothing else.
 - `scripts/`: `build.py` (pages/ to public/), `check.py` (the gate) and `rules.py` (the page
-  and header rules it applies), `smoke.py` (a running copy), `check_workflows.py` (the deploy
+  and header rules it applies), `smoke.py` (a running copy), `browser_check.py`
+  (every page of a running copy, opened in Chrome), `check_workflows.py` (the deploy
   workflows), `local_verify.py` (the CI gate, locally), `move_live_tag.py` (deploy helper),
   `harden_github.py` (the repository's GitHub settings), `indexnow.py` (tells search engines
   what a deploy changed), `make_card_previews.py` (draws the landing-card SVGs in
   `pages/assets/previews/`; a test fails if they differ from its output), `measure_idle_cpu.py`
-  (optional idle-CPU measurement, not in the gate), `check_backlog.py` (the backlog files' check,
+  (an optional idle-CPU measurement, whose browser code `browser_check.py` runs on in CI),
+  `check_backlog.py` (the backlog files' check,
   a copy of the shared standard's script), and their `test_*.py`.
 - `.github/workflows/`: `ci.yml` (gate, image, deploy), `rollback.yml` and `mutation.yml` (the
   mutation check, by hand).
@@ -72,6 +74,7 @@ python scripts/check_backlog.py explorables EX              # the backlog files'
 python scripts/local_verify.py                              # the CI ci job, locally
 python scripts/smoke.py URL                                 # smoke-test a running copy
 python scripts/smoke.py URL --local                         # ... and each REDIRECTS entry, by Host header
+python scripts/browser_check.py URL                         # open a running copy's pages in Chrome
 python scripts/smoke.py --edge                              # the live origin and each live old host
 ```
 
@@ -162,7 +165,8 @@ in `scripts/check.py` only as a deliberate decision.
 ## Deploying
 - `ci.yml` runs on every pull request and on `main`: the secret scan over the whole history,
   the build and its gate, the workflow check and the unit tests, then the container, run
-  read-only and smoke-tested. That one job, `ci`, is the required status check.
+  read-only, smoke-tested and opened page by page in the runner's own Chrome. That one job,
+  `ci`, is the required status check.
 - On `main` the `deploy` job pushes the tested image and deploys it blue-green. It creates the
   candidate revision with no traffic and **without `--tag` or `--revision-suffix`**: either
   makes gcloud write the revision's name into the service's template, and the next `tofu

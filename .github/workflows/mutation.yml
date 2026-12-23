@@ -20,6 +20,7 @@ on:
         # GitHub refuses a name that is not listed. check_backlog.py is a copy, tested in
         # kphutt/skills, so it is left out.
         options:
+          - browser_check.py
           - build.py
           - check.py
           - check_workflows.py
@@ -36,6 +37,7 @@ on:
         required: true
         type: choice
         options:
+          - test_browser_check.py
           - test_card_previews.py
           - test_check.py
           - test_check_workflows.py

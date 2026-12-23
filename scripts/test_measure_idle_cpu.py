@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import socket
 import struct
 import sys
@@ -248,7 +249,7 @@ class Measure(unittest.TestCase):
         with mock.patch.object(m.subprocess, "Popen", return_value=proc) as popen, \
                 mock.patch.object(m.urllib.request, "urlopen", side_effect=urlopen) as opened, \
                 mock.patch.object(m, "WebSocket", return_value=ws) as socket_class, \
-                mock.patch.object(m.time, "sleep"):
+                mock.patch.object(m.time, "sleep") as self.sleep:
             try:
                 result = m.measure("http://x/", "chrome", 30, 3)
             finally:
@@ -288,8 +289,20 @@ class Measure(unittest.TestCase):
         with self.assertRaises(SystemExit) as caught:
             self.run_measure(ws, refuse)
         self.assertIn("did not start", str(caught.exception))
-        self.assertEqual(self.urlopen_calls, 100)
+        self.assertEqual(self.urlopen_calls, 300)
+        self.assertEqual(self.sleep.call_args_list, [mock.call(0.1)] * 300, "30 seconds in all")
         self.assertTrue(self.proc.kill.called)
+
+    def test_it_waits_for_a_page_and_removes_the_profile(self):
+        ws = self.fake_ws([{"method": "Tracing.tracingComplete"}])
+        page = {"type": "page", "webSocketDebuggerUrl": "ws://h:1/p"}
+        answers = iter([[], [{"type": "background_page"}], [page]])
+        with mock.patch.object(m.shutil, "rmtree", wraps=m.shutil.rmtree) as rmtree:
+            self.run_measure(ws, lambda url: io.BytesIO(json.dumps(next(answers)).encode()))
+        self.assertEqual(rmtree.call_args.kwargs, {"ignore_errors": True}, "a file Chrome still holds is no failure")
+        self.assertEqual(self.urlopen_calls, 3)
+        flag = next(a for a in self.popen.call_args[0][0] if a.startswith("--user-data-dir="))
+        self.assertFalse(os.path.exists(flag.split("=", 1)[1]), "the throwaway profile must go")
 
 
 class Main(unittest.TestCase):

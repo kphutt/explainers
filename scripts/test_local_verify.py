@@ -73,15 +73,17 @@ class Main(unittest.TestCase):
         self.assertTrue(all(cmd[0] == sys.executable for cmd, _ in ran))
         self.assertEqual([label for _, label in ran],
                          ["build failed", "build check failed", "workflow check failed", "backlog check failed", "unit tests failed"])
-        self.assertIn("(no smoke test: pass --smoke URL)", out)
+        self.assertIn("the CI ci job (no smoke test or browser check: pass --smoke URL)\n", out)
 
-    def test_smoke_adds_the_local_smoke_test_last(self):
+    def test_smoke_adds_the_local_smoke_test_then_the_browser_check(self):
         result, ran, out = main_with(["--smoke", "http://127.0.0.1:8080"])
         self.assertEqual(result, 0)
-        self.assertEqual(len(ran), 6)
-        self.assertEqual(ran[-1][0][1:], ["scripts/smoke.py", "http://127.0.0.1:8080", "--local"])
-        self.assertEqual(ran[-1][1], "smoke test failed")
-        self.assertIn("and its smoke test", out)
+        self.assertEqual(len(ran), 7)
+        self.assertEqual(ran[-2][0][1:], ["scripts/smoke.py", "http://127.0.0.1:8080", "--local"])
+        self.assertEqual(ran[-2][1], "smoke test failed")
+        self.assertEqual(ran[-1][0][1:], ["scripts/browser_check.py", "http://127.0.0.1:8080"])
+        self.assertEqual(ran[-1][1], "browser check failed")
+        self.assertIn("the CI ci job, its smoke test and its browser check\n", out)
         self.assertNotIn("no smoke test", out)
 
     def test_a_failed_step_stops_the_ones_after_it(self):
