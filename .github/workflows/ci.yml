@@ -38,7 +38,8 @@ jobs:
   # browser on the runner.
   # One job because each job is billed and booted separately, and these are seconds of work
   # each. Runs on pull requests too, so a change that breaks the image or a header fails
-  # review, not the deploy. The same commands run at pre-push (scripts/local_verify.py).
+  # review, not the deploy. A push runs only the quick ones
+  # first (scripts/local_verify.py --quick).
   ci:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
