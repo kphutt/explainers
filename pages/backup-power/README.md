@@ -1,6 +1,6 @@
 # The storm test: backup power
 
-An interactive page. Five houses ride out the same two-week winter power outage, each with a different backup. The backups are a gasoline portable generator, a battery, a battery with a gasoline generator, a natural-gas portable generator and a natural-gas standby generator. You watch who stays warm, then add up the trips outside, refills and installed cost for a whole outage.
+An interactive page. Five houses ride out the same two-week winter power outage, each with a different backup. The backups are a gasoline portable generator, a battery, a battery with a gasoline generator, a natural-gas portable generator and a natural-gas standby generator. You watch who stays warm, then add up the trips outside, refills and installed cost for a whole outage. At the last hour, a small table lists each home's trips outside and time dark, fewest trips first.
 
 Live at <https://explainers.kphutt.com/backup-power/>.
 

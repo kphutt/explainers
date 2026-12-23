@@ -20,6 +20,9 @@ ANSWERS holds the exact words some buttons must bring up, for a page whose point
 Last it opens the pages in FIRST_SCREEN at the size of a small phone, and fails unless the parts named
 there are whole and on screen before any scrolling.
 
+And it runs each page in ENDINGS to the last hour of its clock on that phone, and fails unless the
+closing table is there, whole, in order and in step with the homes on the page, and only then.
+
 First it checks itself: it serves small pages of its own, with the headers from server/sws.toml,
 and stops unless the broken ones fail and the sound one passes. So a browser that stopped
 reporting problems fails the run rather than passing every page.
@@ -122,6 +125,44 @@ LOOK = """((parts) => parts.flatMap(([name, css, least]) => {
   return [];
 }))"""
 
+# Page path to its closing table: the clock slider, the table, the homes it sums up, and in each home its
+# name and its trips, a line whose numbers add up to the table's.
+ENDINGS: dict[str, tuple[str, str, str, str, str]] = {
+    "/backup-power/": (CLOCK, ".tally", '[role="list"] > [role="listitem"]', '[data-t="o.short"]', '[data-t="o.outs"]'),
+}
+
+# Runs in the page. Moves the clock to its last hour but one and then its last, and returns what is wrong.
+END = """(async (clock, table, home, name, trips) => {
+  const slider = document.querySelector(clock);
+  const last = Number(slider.max);
+  const goTo = async (hour) => {
+    slider.value = hour;
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    await new Promise((done) => setTimeout(done, 100));
+  };
+  await goTo(last - 1);
+  const wrong = document.querySelector(table) ? ["the table shows before the last hour"] : [];
+  await goTo(last);
+  const end = document.querySelector(table);
+  if (!end || !end.getClientRects().length) return [...wrong, "no table shows at the last hour"];
+  const sum = (text) => (text.match(/\\d+/g) || []).reduce((a, n) => a + Number(n), 0);
+  const homes = [...document.querySelectorAll(home)]
+    .map((h) => `${h.querySelector(name).textContent}: ${sum(h.querySelector(trips).textContent)}`);
+  const rows = [...end.tBodies[0].rows].map((r) => [...r.cells].map((c) => c.textContent.trim()));
+  const told = rows.map(([who, count]) => `${who}: ${count}`);
+  if ([...told].sort().join() !== [...homes].sort().join())
+    wrong.push(`the table says ${told.join(", ")}, and the homes say ${homes.join(", ")}`);
+  if (rows.some((r, i) => i && Number(r[1]) < Number(rows[i - 1][1]))) wrong.push("the fewest trips do not come first");
+  for (const [who, , dark] of rows)
+    if (!/^(never|under 1 h|\\d+ h|[\\d.]+ days)$/.test(dark)) wrong.push(`${who} has no time dark: "${dark}"`);
+  const wide = document.documentElement.clientWidth;
+  for (const cell of end.querySelectorAll("caption, th, td")) {
+    const { left, right } = cell.getBoundingClientRect();
+    if (left < 0 || right > wide || cell.scrollWidth > cell.clientWidth) wrong.push(`cut off: ${cell.textContent.trim()}`);
+  }
+  return wrong;
+})"""
+
 # Runs in the page. Presses first, then target, and returns what went wrong, or "" if the words on the
 # page changed. Of several matches it takes the first one shown that is not already chosen.
 PRESS = """(async (first, target, hours, ms, late) => {
@@ -201,13 +242,44 @@ PHONE_PROBLEMS = [
     "squashed is 10 px tall, less than 50",
     "gone: nothing matches #gone",
 ]
+# Three with a clock and two homes. One table is right. One shows early and gets everything else wrong,
+# and one never shows.
+SELF_TEST_ENDING = ("#clock", "#end", ".home", "b", "i")
+ENDING_PROBLEMS = {
+    "/ending-right": [],
+    "/ending-wrong": [
+        "the table shows before the last hour",
+        "the table says B: 4, A: 3, and the homes say A: 3, B: 5",
+        "the fewest trips do not come first",
+        'A has no time dark: ""',
+        "cut off: A",
+    ],
+    "/ending-missing": ["no table shows at the last hour"],
+}
 BROKEN = {
     "/inline-style": "inline style",
     "/html-string": "TrustedHTML",
     "/console-error": "console error: broken",
     "/missing-file": "/no-such-file.png",
 }
+HOMES = ('<input id="clock" type="range" max="9"><p class="home"><b>A</b><i>1 and 2</i></p>'
+         '<p class="home"><b>B</b><i>5</i></p>')
 SELF_TEST_FILES = {
+    "/ending-right": document(HOMES + '<div id="put"></div><script src="/ending.js"></script>'),
+    "/ending.js": (JS, """document.getElementById("clock").oninput = (e) => {
+  if (e.target.value !== "9") return;
+  const table = document.getElementById("put").appendChild(document.createElement("table"));
+  table.id = "end";
+  for (const cells of [["A", "3", "never"], ["B", "5", "2.5 days"]]) {
+    const row = (table.tBodies[0] || table.createTBody()).insertRow();
+    for (const text of cells) row.insertCell().textContent = text;
+  }
+};"""),
+    "/ending-wrong": document(HOMES + '<link rel="stylesheet" href="/ending.css"><table id="end"><tbody>'
+                              '<tr><td>B</td><td>4</td><td>2 h</td></tr><tr><td class="off">A</td><td>3</td><td></td></tr>'
+                              '</tbody></table>'),
+    "/ending.css": ("text/css; charset=utf-8", ".off { position: relative; left: -100px; }"),
+    "/ending-missing": document(HOMES),
     "/favicon.ico": ("image/x-icon", ""),  # Chrome asks for it, and a 404 would fail every page
     BUTTONS: document('<p id="p">Text</p><button id="working">Working</button><button id="dead">Dead</button>'
                       '<button id="late">Late</button><button>Extra</button><script src="/buttons.js"></script>'),
@@ -328,14 +400,27 @@ def check_answers(ws: WebSocket, url: str, css: str, said: list[str]) -> list[st
     return open_page(ws, url, 0) or run_in_page(ws, ANSWER, css, said) + problems_in(ws.events, url)
 
 
-def look_on_phone(ws: WebSocket, url: str, parts: list[tuple[str, str, int]], settle: float) -> list[str]:
-    """Open url at the size of a small phone, and return each part that is not whole and on its first screen."""
+@contextlib.contextmanager
+def phone(ws: WebSocket):
+    """Give the page the size of a small phone, and take it back after."""
     width, height = PHONE
     ws.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=2, mobile=True)
     try:
-        return open_page(ws, url, settle) or run_in_page(ws, LOOK, parts)
+        yield
     finally:
         ws.call("Emulation.clearDeviceMetricsOverride")
+
+
+def look_on_phone(ws: WebSocket, url: str, parts: list[tuple[str, str, int]], settle: float) -> list[str]:
+    """Open url at the size of a small phone, and return each part that is not whole and on its first screen."""
+    with phone(ws):
+        return open_page(ws, url, settle) or run_in_page(ws, LOOK, parts)
+
+
+def check_ending(ws: WebSocket, url: str, ending: tuple[str, str, str, str, str]) -> list[str]:
+    """Open url at the size of a small phone, run its clock out, and return what is wrong with its closing table."""
+    with phone(ws):
+        return open_page(ws, url, 0) or run_in_page(ws, END, *ending) + problems_in(ws.events, url)
 
 
 def self_test(ws: WebSocket, settle: float) -> list[str]:
@@ -352,6 +437,10 @@ def self_test(ws: WebSocket, settle: float) -> list[str]:
         found = look_on_phone(ws, base + PHONE_PAGE, SELF_TEST_PARTS, settle)
         if found != PHONE_PROBLEMS:
             wrong.append(f"self-test page {PHONE_PAGE} should report {PHONE_PROBLEMS}, and reported {found}")
+        for path, problems in ENDING_PROBLEMS.items():
+            found = check_ending(ws, base + path, SELF_TEST_ENDING)
+            if found != problems:
+                wrong.append(f"self-test page {path} should report {problems}, and reported {found}")
         for path in SELF_TEST:
             found = open_page(ws, base + path, settle)
             if path == SOUND:
@@ -388,6 +477,9 @@ def main() -> int:
         if not failures:
             failures = [f"{path} on a phone: {p}" for path, parts in FIRST_SCREEN.items()
                         for p in look_on_phone(ws, base + path, parts, a.settle)]
+        if not failures:
+            failures = [f"{path} at the end: {p}" for path, ending in ENDINGS.items()
+                        for p in check_ending(ws, base + path, ending)]
     if failures:
         print(f"Browser check FAILED against {base} ({len(failures)} problem(s)):")
         for failure in failures:
@@ -398,6 +490,7 @@ def main() -> int:
     print(f"Pressed {sum(map(len, CONTROLS.values()))} kinds of control, and each changed its page.")
     print(f"{sum(len(said) for _, said in ANSWERS.values())} buttons brought up the exact answer they must.")
     print(f"At {PHONE[0]} by {PHONE[1]}, the first screen of {', '.join(FIRST_SCREEN)} shows what it must.")
+    print(f"The clock of {', '.join(ENDINGS)} ends on its table, in step with the homes.")
     return 0
 
 

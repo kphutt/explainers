@@ -263,12 +263,41 @@ class LookOnPhone(unittest.TestCase):
             ("the first home", '[role="list"] > [role="listitem"]', 150)])
 
 
+class CheckEnding(unittest.TestCase):
+    def check(self, loaded=(), wrong=(), events=()):
+        ws, calls = mock.Mock(events=[answered(), *events]), []
+        ws.call.side_effect = lambda method, **params: calls.append((method, params))
+        with mock.patch.object(b, "open_page", side_effect=lambda *a: calls.append(("open", a[1:])) or list(loaded)), \
+                mock.patch.object(b, "run_in_page", side_effect=lambda ws, *a: calls.append(("end", a)) or list(wrong)):
+            return b.check_ending(ws, URL, ("a", "b", "c", "d", "e")), calls
+
+    def test_it_runs_the_clock_out_on_a_fresh_page_at_the_phones_size(self):
+        found, calls = self.check()
+        self.assertEqual(found, [])
+        self.assertEqual([name for name, _ in calls], ["Emulation.setDeviceMetricsOverride", "open", "end",
+                                                       "Emulation.clearDeviceMetricsOverride"])
+        self.assertEqual((calls[0][1]["width"], calls[1][1], calls[2][1]), (375, (URL, 0), (b.END, "a", "b", "c", "d", "e")))
+
+    def test_a_wrong_table_and_an_error_on_the_way_both_count(self):
+        self.assertEqual(self.check(wrong=["no table"], events=[log("bad")])[0], ["no table", "browser error: bad"])
+
+    def test_a_page_that_does_not_open_is_not_run(self):
+        found, calls = self.check(loaded=["shut"], wrong=["no table"])
+        self.assertEqual((found, [name for name, _ in calls][1:]), (["shut"], ["open", "Emulation.clearDeviceMetricsOverride"]))
+
+    def test_the_power_page_must_end_on_its_table(self):
+        # Dropping the page, or pointing at other homes, is a decision.
+        self.assertEqual(b.ENDINGS, {"/backup-power/": (
+            "#clock-range", ".tally", '[role="list"] > [role="listitem"]', '[data-t="o.short"]', '[data-t="o.outs"]')})
+
+
 class SelfTest(unittest.TestCase):
-    def run_with(self, answers, pressed=b.BUTTON_PROBLEMS, said=b.ANSWER_PROBLEMS, seen=b.PHONE_PROBLEMS):
+    def run_with(self, answers, pressed=b.BUTTON_PROBLEMS, said=b.ANSWER_PROBLEMS, seen=b.PHONE_PROBLEMS, ended=None):
         """self_test() with open_page() answering each path from answers."""
         with mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: answers["/" + url.rsplit("/", 1)[1]]) as opened, \
                 mock.patch.object(b, "check_answers", side_effect=[said[:1], said[1:]]) as checking, \
                 mock.patch.object(b, "look_on_phone", return_value=list(seen)) as looking, \
+                mock.patch.object(b, "check_ending", side_effect=list((ended or b.ENDING_PROBLEMS).values())) as ending, \
                 mock.patch.object(b, "press_controls", return_value=pressed) as pressing:
             wrong = b.self_test(mock.Mock(), 1)
         self.assertEqual(opened.call_count, len(b.SELF_TEST))
@@ -278,6 +307,8 @@ class SelfTest(unittest.TestCase):
                          [(pressing.call_args.args[1], *asked) for asked in b.SELF_TEST_ANSWERS])
         self.assertTrue(looking.call_args.args[1].endswith("/phone"))
         self.assertEqual(looking.call_args.args[2:], (b.SELF_TEST_PARTS, 1))
+        self.assertEqual([(c.args[1].rsplit("/", 1)[1], c.args[2]) for c in ending.call_args_list],
+                         [(path[1:], b.SELF_TEST_ENDING) for path in b.ENDING_PROBLEMS])
         return wrong
 
     def good(self):
@@ -309,6 +340,29 @@ class SelfTest(unittest.TestCase):
     def test_a_phone_page_that_reports_anything_else_is_wrong(self):
         self.assertEqual(self.run_with(self.good(), seen=["odd"]),
                          [f"self-test page /phone should report {b.PHONE_PROBLEMS}, and reported ['odd']"])
+
+    def test_an_ending_that_reports_anything_else_is_wrong(self):
+        for path, problems in b.ENDING_PROBLEMS.items():
+            self.assertEqual(self.run_with(self.good(), ended={**b.ENDING_PROBLEMS, path: ["odd"]}),
+                             [f"self-test page {path} should report {problems}, and reported ['odd']"])
+
+    def test_the_ending_pages_are_one_right_one_all_wrong_and_one_with_no_table(self):
+        self.assertEqual(b.ENDING_PROBLEMS, {
+            "/ending-right": [],
+            "/ending-wrong": ["the table shows before the last hour",
+                              "the table says B: 4, A: 3, and the homes say A: 3, B: 5",
+                              "the fewest trips do not come first", 'A has no time dark: ""', "cut off: A"],
+            "/ending-missing": ["no table shows at the last hour"]})
+        self.assertEqual(b.SELF_TEST_ENDING, ("#clock", "#end", ".home", "b", "i"))
+        pages = {path: b.SELF_TEST_FILES[path][1] for path in b.ENDING_PROBLEMS}
+        for body in pages.values():
+            self.assertIn('<input id="clock" type="range" max="9"><p class="home"><b>A</b><i>1 and 2</i></p>'
+                          '<p class="home"><b>B</b><i>5</i></p>', body)
+        self.assertEqual({path for path, body in pages.items() if '<table id="end"><tbody><tr><td>B</td>' in body}, {"/ending-wrong"})
+        self.assertIn('<tr><td class="off">A</td><td>3</td><td></td></tr></tbody></table>', pages["/ending-wrong"])
+        self.assertIn('<div id="put"></div><script src="/ending.js"></script>', pages["/ending-right"])
+        self.assertEqual(b.SELF_TEST_FILES["/ending.js"][0], b.JS)
+        self.assertEqual(b.SELF_TEST_FILES["/ending.css"], ("text/css; charset=utf-8", ".off { position: relative; left: -100px; }"))
 
     def test_the_phone_page_has_one_part_that_is_right_and_three_that_are_not(self):
         self.assertEqual(b.PHONE_PROBLEMS, ["low runs from 600 to 700 px, off a screen 667 px tall",
@@ -349,7 +403,8 @@ class SelfTest(unittest.TestCase):
                 self.assertEqual(r.status, 200)
             return []
         with mock.patch.object(b, "open_page", side_effect=fetch), mock.patch.object(b, "press_controls"), \
-                mock.patch.object(b, "check_answers", return_value=[]), mock.patch.object(b, "look_on_phone"):
+                mock.patch.object(b, "check_answers", return_value=[]), mock.patch.object(b, "look_on_phone"), \
+                mock.patch.object(b, "check_ending"):
             b.self_test(mock.Mock(), 1)
         self.assertEqual(set(seen.values()), {b.expected_headers()["Content-Security-Policy"]})
 
@@ -376,7 +431,7 @@ class CommandLine(unittest.TestCase):
 
 
 class Main(unittest.TestCase):
-    def run_main(self, argv, wrong=(), pages=None, presses=None, answers=(), phone=()):
+    def run_main(self, argv, wrong=(), pages=None, presses=None, answers=(), phone=(), ended=()):
         ws, out = mock.Mock(), io.StringIO()
 
         @contextlib.contextmanager
@@ -392,12 +447,15 @@ class Main(unittest.TestCase):
                 mock.patch.object(b, "press_controls", side_effect=lambda ws, url, c: (presses or {}).get(url, [])) as pressed, \
                 mock.patch.object(b, "FIRST_SCREEN", {"/one/": ["its parts"], "/two/": ["more"]}), \
                 mock.patch.object(b, "look_on_phone", return_value=list(phone)) as looked, \
+                mock.patch.object(b, "ENDINGS", {"/two/": "its ending"}), \
+                mock.patch.object(b, "check_ending", return_value=list(ended)) as ending, \
                 mock.patch.object(b, "self_test", return_value=list(wrong)) as self_test, \
                 mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: (pages or {}).get(url, [])) as opened, \
                 contextlib.redirect_stdout(out):
             code = b.main()
         self.settles = {self_test.call_args.args[1], *(c.args[2] for c in opened.call_args_list)}
         self.looked = [c.args[1:] for c in looked.call_args_list]
+        self.ended = [c.args[1:] for c in ending.call_args_list]
         self.pressed = [c.args[1:] for c in pressed.call_args_list]
         self.checked = [c.args[1:] for c in checked.call_args_list]
         return code, out.getvalue(), ws, [c.args[1] for c in opened.call_args_list]
@@ -414,6 +472,8 @@ class Main(unittest.TestCase):
         self.assertEqual(self.checked, [("http://h:1/two/", "#a", ["one", "two"])])
         self.assertIn("At 375 by 667, the first screen of /one/, /two/ shows what it must.", out)
         self.assertEqual(self.looked, [("http://h:1/one/", ["its parts"], 1), ("http://h:1/two/", ["more"], 1)])
+        self.assertIn("The clock of /two/ ends on its table", out)
+        self.assertEqual(self.ended, [("http://h:1/two/", "its ending")])
         self.assertEqual(self.pressed, [("http://h:1/", []), ("http://h:1/one/", []), ("http://h:1/two/", ["its controls"]),
                                         ("http://h:1/404.html", [])])
         self.assertEqual((self.chrome, self.settles), ("found", {1}))
@@ -456,6 +516,12 @@ class Main(unittest.TestCase):
         code, out, _, _ = self.run_main(["http://h:1"], phone=["the first home is low"])
         self.assertEqual(code, 1)
         self.assertIn("  - /one/ on a phone: the first home is low\n", out)
+        self.assertEqual(self.ended, [])
+
+    def test_a_wrong_ending_fails_and_names_the_page(self):
+        code, out, _, _ = self.run_main(["http://h:1"], ended=["no table"])
+        self.assertEqual(code, 1)
+        self.assertIn("  - /two/ at the end: no table\n", out)
 
     def test_a_failed_self_test_fails_the_run_and_opens_no_page(self):
         code, out, _, opened = self.run_main(["http://h:1"], wrong=["self-test page broke"])
