@@ -1,7 +1,7 @@
 <!-- backlog-format: 4 -->
-# explorables backlog
+# explainers backlog
 
-Open work for explorables. Closed work is in [explorables-archive.md](explorables-archive.md). Facts git can't show are in [explorables-notes.md](explorables-notes.md). The rules for this file are at the [bottom](#how-this-file-works).
+Open work for explainers. Closed work is in [explainers-archive.md](explainers-archive.md). Facts git can't show are in [explainers-notes.md](explainers-notes.md). The rules for this file are at the [bottom](#how-this-file-works).
 
 ## Links
 
@@ -14,7 +14,7 @@ Open work for explorables. Closed work is in [explorables-archive.md](explorable
 
 **Goal:** every explainer works in a real browser when it ships and looks right when someone shares its link, and both of the site's older names lead to the new one.
 
-**Background:** three pages are live: the landing page and two explainers. The site and this repository took the name explainers on 2026-12-22 (`docs/decisions/0005-rename-to-explainers.md`); this file and the two beside it keep the first name, explorables, until EX-15. Terms such as the deploy identity and the review tooling are defined in [explorables-notes.md](explorables-notes.md).
+**Background:** three pages are live: the landing page and two explainers. The site and this repository took the name explainers on 2026-12-22 (`docs/decisions/0005-rename-to-explainers.md`). Terms such as the deploy identity and the review tooling are defined in [explainers-notes.md](explainers-notes.md).
 
 Next ID: EX-34
 
@@ -43,7 +43,7 @@ Next ID: EX-34
 |---|---|---|---|---|---|
 | EX-27 | Give super-element a share picture | agent | A shared link to backup-power shows a picture and one to super-element shows text only, because `pages/super-element/index.html` has no `og:image`. The picture is public the moment a branch holding it is pushed, so the maintainer sees it first. | Draw a JPEG or PNG from `pages/assets/previews/super-element-still.svg` and show it to the maintainer before pushing any branch that holds it; after their yes, add it with its `og:image` tags and the gate rule | `python scripts/check.py public` passes, and fails when any explainer has no `og:image` naming a JPEG or PNG in the build |
 | EX-33 | Try every control on backup-power in CI | agent | The browser check opens each page and clicks nothing, so a dead button or slider on backup-power would ship. Today a person has to try them (README, "Adding an explainer", step 6). | Extend `scripts/browser_check.py` to press each kind of control in `pages/backup-power/index.html` and compare what the page shows before and after | The `ci` job fails when any one control's handler in `pages/backup-power/app.js` is made to do nothing, shown once per kind of control, and passes on `main` |
-| EX-32 | Find numbers that help this project decide and check itself | agent | Pick one to three numbers, each written as a question, a way to measure it and a pass mark, and each naming the decision it changes, its data source, today's value and the result that would change our mind; drop any that would change no decision. Use the strongest model available to work them out; running the finished checks needs no particular model. | Start from what the repository already records (`explorables-archive.md`, the `ci` runs, the browser check), then look for outside evidence with links. One idea to test: does a fresh reader answer questions about a page's idea better after using it than one who only had the text; anything paid, any visitor tracking or any new tool for visitors goes to the maintainer first | Each number comes from one committed command that fails on a known-bad case, its baseline is in the notes, and one Decision line there was made with it |
+| EX-32 | Find numbers that help this project decide and check itself | agent | Pick one to three numbers, each written as a question, a way to measure it and a pass mark, and each naming the decision it changes, its data source, today's value and the result that would change our mind; drop any that would change no decision. Use the strongest model available to work them out; running the finished checks needs no particular model. | Start from what the repository already records (`explainers-archive.md`, the `ci` runs, the browser check), then look for outside evidence with links. One idea to test: does a fresh reader answer questions about a page's idea better after using it than one who only had the text; anything paid, any visitor tracking or any new tool for visitors goes to the maintainer first | Each number comes from one committed command that fails on a known-bad case, its baseline is in the notes, and one Decision line there was made with it |
 
 ## Needs definition
 
