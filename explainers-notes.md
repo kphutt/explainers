@@ -1,5 +1,5 @@
 <!-- backlog-format: 4 -->
-# explorables notes
+# explainers notes
 
 What git can't show: facts, and dated decisions, that are not a how-to (those go in `AGENTS.md`). A design decision with long reasoning still gets its own decision record, and its line here links to it. Only the maintainer's backlog-sync PRs (titled `chore(backlog):`) edit this file.
 
@@ -9,7 +9,6 @@ What git can't show: facts, and dated decisions, that are not a how-to (those go
 - **Dispatch each deploy-proving workflow only when no deploy is queued.** `ci.yml` and `rollback.yml` share one queue. The rollback proof dispatches `rollback.yml` with `revision` set to the revision already serving 100% of traffic, a no-op by construction.
 - **The rename proof is the repository id.** Before the rename, `gh api repos/kphutt/explorables --jq .id` gives the id; after it, `gh api repos/kphutt/explainers --jq .id` must give the same one. It does: 1455785428, read 2026-12-22.
 - **Google Cloud resource names keep the old word.** The `explorables` service, image repository and deployer are not renamed; one recreated later takes the new name.
-- **The three backlog files still have the repository's first name.** EX-15 renames them with the repository, and the gate line in `ci.yml` and `scripts/local_verify.py` changes with them.
 - **What a rename could break, checked 2026-12-11 (read-only; redo items 1 to 4 if any of those settings changed before the rename).**
   1. The deploy identity does not break. `gcloud iam service-accounts get-iam-policy` on the deployer service account shows one `roles/iam.workloadIdentityUser` binding, to the pool's `attribute.repository_id/1455785428`. `gcloud iam workload-identity-pools providers describe github-explorables` shows a condition on `assertion.repository_id` and `attribute.deploy_workflow`, never on the name, and the workflow mapping builds its path from the assertion's own repository claim, so it follows the new name. The EX-10 runs passed under it.
   2. Branch protection does not break. `gh api repos/kphutt/explorables/branches/main/protection` requires the check `ci`, which is the name of the job `ci` in `ci.yml`, requires pull-request reviews and enforces them on admins. `gh api repos/kphutt/explorables/rulesets` and `.../hooks` are both empty. `python scripts/harden_github.py --check` printed `no drift` as the baseline, which reads the merge and repository settings, secret scanning and push protection, the default Actions token and branch protection. `.github/workflows/*.yml` and the `Dockerfile` hold no `kphutt/explorables` string (`grep -c`).
