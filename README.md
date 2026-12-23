@@ -61,10 +61,9 @@ Explainers run their own JavaScript, so they live on a separate origin,
 `explainers.kphutt.com`. A browser keeps that apart from kphutt.com, so the main site can
 keep a policy that allows no script.
 
-The site's first name, `explorables.kphutt.com`, answers every request with a permanent
-redirect (301) to the same path and query on the new name, so old links keep working. The
-second name, `explainables.kphutt.com`, still serves the same pages until it gets its own
-redirect ([ADR 0005](docs/decisions/0005-rename-to-explainers.md)).
+The site's older names, `explorables.kphutt.com` and `explainables.kphutt.com`, answer every
+request with a permanent redirect (301) to the same path and query on the new name, so old
+links keep working ([ADR 0005](docs/decisions/0005-rename-to-explainers.md)).
 
 Every response, the 404 page included, carries a Content-Security-Policy. It blocks inline
 code, loads from other origins and every network call but the robots.txt fetch. Each response

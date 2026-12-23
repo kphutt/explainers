@@ -153,14 +153,20 @@ headers.Cache-Control = "public, max-age=2592000"
 source = "**/favicon.svg"
 headers.Cache-Control = "public, max-age=2592000"
 
-# The site's first name. Every path on it answers 301 to the same path on the new name, and the
-# server appends the request's query string, so old links and bookmarks keep working
-# (docs/decisions/0005-rename-to-explainers.md). The rule matches the Host header, so the
+# The site's two older names. Every path on them answers 301 to the same path on the new name,
+# in one hop, and the server appends the request's query string, so old links and bookmarks
+# keep working (docs/decisions/0005-rename-to-explainers.md). The rule matches the Host header, so the
 # new name and the service's run.app URL serve the pages as usual. The 301 carries the
 # catch-all headers above (scope = "all"), HSTS included. scripts/check.py holds this table to
 # exactly REDIRECTS in scripts/build.py, and scripts/smoke.py checks the 301 locally and live.
 [[advanced.redirects]]
 host = "explorables.kphutt.com"
+source = "/{**}"
+destination = "https://explainers.kphutt.com/$1"
+kind = 301
+
+[[advanced.redirects]]
+host = "explainables.kphutt.com"
 source = "/{**}"
 destination = "https://explainers.kphutt.com/$1"
 kind = 301
