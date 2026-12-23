@@ -192,11 +192,11 @@ class PressControls(unittest.TestCase):
         self.assertEqual(self.press(answers={b.UNCOVERED: ["<button> New"]}), ["no line of CONTROLS covers <button> New"])
 
     def test_a_control_with_no_line_that_only_a_press_shows_fails(self):
-        seen = iter([[], ["<button> Late"], []])
+        seen = iter([["<button> Late"], ["<button> Later"], []])
         with mock.patch.object(b, "open_page", return_value=[]), \
                 mock.patch.object(b, "run_in_page", side_effect=lambda ws, f, *a: "" if f == b.PRESS else next(seen)):
             found = b.press_controls(mock.Mock(events=[answered()]), URL, self.CONTROLS)
-        self.assertEqual(found, ["no line of CONTROLS covers <button> Late"])
+        self.assertEqual(found, ["no line of CONTROLS covers <button> Late", "no line of CONTROLS covers <button> Later"])
 
     def test_the_last_load_counts_too(self):
         self.assertEqual(self.press(loads=[["shut"]], controls=[]), ["shut"])
