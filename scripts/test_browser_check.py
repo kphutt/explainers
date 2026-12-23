@@ -236,6 +236,12 @@ class LookOnPhone(unittest.TestCase):
             self.assertTrue(parts)
             self.assertTrue(all(least > 0 for _, _, least in parts))
 
+    def test_the_power_page_must_show_its_clock_play_button_and_first_home(self):
+        # 44 px is the button's own size on a phone. Dropping a part, or its least height, is a decision.
+        self.assertEqual(b.FIRST_SCREEN["/backup-power/"], [
+            ("the clock", '[data-t="clock"]', 20), ("the play button", '[data-on-click="togglePlay"]', 44),
+            ("the first home", '[role="list"] > [role="listitem"]', 150)])
+
 
 class SelfTest(unittest.TestCase):
     def run_with(self, answers, pressed=b.BUTTON_PROBLEMS, seen=b.PHONE_PROBLEMS):
@@ -281,7 +287,7 @@ class SelfTest(unittest.TestCase):
         (kind, body), (css, style) = b.SELF_TEST_FILES["/phone"], b.SELF_TEST_FILES["/phone.css"]
         self.assertEqual((kind, css), ("text/html; charset=utf-8", "text/css; charset=utf-8"))
         self.assertEqual([css[1:] for _, css, _ in b.SELF_TEST_PARTS if f'id="{css[1:]}"' in body], ["shown", "low", "squashed"])
-        self.assertEqual({least for _, _, least in b.SELF_TEST_PARTS}, {50})
+        self.assertEqual(b.SELF_TEST_PARTS, [(name, f"#{name}", 50) for name in ("shown", "low", "squashed", "gone")])
         self.assertIn('href="/phone.css"', body)
         self.assertIn("#low { top: 600px; }", style)
 
@@ -352,7 +358,7 @@ class Main(unittest.TestCase):
                 mock.patch.object(b, "browser", browser), mock.patch.object(b, "slugs", return_value=["one", "two"]), \
                 mock.patch.object(b, "CONTROLS", {"/two/": ["its controls"]}), \
                 mock.patch.object(b, "press_controls", side_effect=lambda ws, url, c: (presses or {}).get(url, [])) as pressed, \
-                mock.patch.object(b, "FIRST_SCREEN", {"/one/": ["its parts"]}), \
+                mock.patch.object(b, "FIRST_SCREEN", {"/one/": ["its parts"], "/two/": ["more"]}), \
                 mock.patch.object(b, "look_on_phone", return_value=list(phone)) as looked, \
                 mock.patch.object(b, "self_test", return_value=list(wrong)) as self_test, \
                 mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: (pages or {}).get(url, [])) as opened, \
@@ -371,8 +377,8 @@ class Main(unittest.TestCase):
         self.assertIn("(/, /one/, /two/, /404.html)", out)
         self.assertIn("4 broken pages", out)
         self.assertIn("Pressed 1 kinds of control", out)
-        self.assertIn("At 375 by 667, the first screen of /one/ shows what it must.", out)
-        self.assertEqual(self.looked, [("http://h:1/one/", ["its parts"], 1)])
+        self.assertIn("At 375 by 667, the first screen of /one/, /two/ shows what it must.", out)
+        self.assertEqual(self.looked, [("http://h:1/one/", ["its parts"], 1), ("http://h:1/two/", ["more"], 1)])
         self.assertEqual(self.pressed, [("http://h:1/", []), ("http://h:1/one/", []), ("http://h:1/two/", ["its controls"]),
                                         ("http://h:1/404.html", [])])
         self.assertEqual((self.chrome, self.settles), ("found", {1}))
