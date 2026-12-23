@@ -297,7 +297,9 @@ class Measure(unittest.TestCase):
         ws = self.fake_ws([{"method": "Tracing.tracingComplete"}])
         page = {"type": "page", "webSocketDebuggerUrl": "ws://h:1/p"}
         answers = iter([[], [{"type": "background_page"}], [page]])
-        self.run_measure(ws, lambda url: io.BytesIO(json.dumps(next(answers)).encode()))
+        with mock.patch.object(m.shutil, "rmtree", wraps=m.shutil.rmtree) as rmtree:
+            self.run_measure(ws, lambda url: io.BytesIO(json.dumps(next(answers)).encode()))
+        self.assertEqual(rmtree.call_args.kwargs, {"ignore_errors": True}, "a file Chrome still holds is no failure")
         self.assertEqual(self.urlopen_calls, 3)
         flag = next(a for a in self.popen.call_args[0][0] if a.startswith("--user-data-dir="))
         self.assertFalse(os.path.exists(flag.split("=", 1)[1]), "the throwaway profile must go")

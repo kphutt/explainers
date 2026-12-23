@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
+import re
+import subprocess
 import sys
 import threading
 import time
@@ -119,6 +122,7 @@ class Serve(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as caught:
                 urllib.request.urlopen(base + "/b.js")
             self.assertEqual((caught.exception.code, caught.exception.headers["X-Test"]), (404, "yes"))
+            self.assertEqual(caught.exception.read(), b"Not found")
             caught.exception.close()
 
     def test_it_stops_its_server_afterwards(self):
@@ -175,6 +179,27 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(set(seen.values()), {b.expected_headers()["Content-Security-Policy"]})
 
 
+    def test_every_script_its_pages_name_is_served_as_a_script(self):
+        named = [src for _, body in b.SELF_TEST.values() for src in re.findall(r'<script src="([^"]+)"', body)]
+        self.assertEqual(len(named), 3)
+        for src in named:
+            self.assertEqual(b.SELF_TEST_FILES[src][0], "text/javascript; charset=utf-8")
+        self.assertEqual({kind for kind, _ in b.SELF_TEST.values()}, {"text/html; charset=utf-8"})
+        self.assertEqual(b.SELF_TEST_FILES["/favicon.ico"], ("image/x-icon", ""))
+
+
+class CommandLine(unittest.TestCase):
+    def test_help_describes_the_script_and_its_options(self):
+        ran = subprocess.run([sys.executable, b.__file__, "--help"], capture_output=True, text=True, timeout=60,
+                             env={**os.environ, "COLUMNS": "1000", "NO_COLOR": "1"})
+        said = " ".join(ran.stdout.split())
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+        self.assertIn(f"] base {' '.join(b.__doc__.partition(chr(10) * 2)[0].split())} positional arguments:", said)
+        self.assertIn("base address of a running copy, such as http://127.0.0.1:8080 options:", said)
+        self.assertTrue(said.endswith("--chrome CHROME path to Chrome or Chromium "
+                                      "--settle SETTLE seconds to keep listening after a page loads"), said)
+
+
 class Main(unittest.TestCase):
     def run_main(self, argv, wrong=(), pages=None):
         ws, out = mock.Mock(), io.StringIO()
@@ -205,6 +230,10 @@ class Main(unittest.TestCase):
         self.assertEqual([c.args[0] for c in ws.call.call_args_list],
                          ["Page.enable", "Network.enable", "Log.enable", "Runtime.enable", "Network.setCacheDisabled"])
         self.assertEqual(ws.call.call_args.kwargs, {"cacheDisabled": True})
+
+    def test_only_slashes_are_cut_from_the_end_of_the_address(self):
+        _, _, _, opened = self.run_main(["http://hostX/"])
+        self.assertEqual(opened[0], "http://hostX/")
 
     def test_options_are_passed_through(self):
         self.run_main(["http://h:1", "--chrome", "/c", "--settle", "0.5"])
