@@ -116,8 +116,9 @@ LOOK = """((parts) => parts.flatMap(([name, css, least]) => {
   if (!el) return [`${name}: nothing matches ${css}`];
   const { top, bottom, height } = el.getBoundingClientRect();
   if (height < least) return [`${name} is ${Math.round(height)} px tall, less than ${least}`];
-  if (top < 0 || bottom > innerHeight)
-    return [`${name} runs from ${Math.round(top)} to ${Math.round(bottom)} px, off a screen ${innerHeight} px tall`];
+  const screen = document.documentElement.clientHeight;  // innerHeight grows when the page is too wide and zooms out
+  if (top < 0 || bottom > screen)
+    return [`${name} runs from ${Math.round(top)} to ${Math.round(bottom)} px, off a screen ${screen} px tall`];
   return [];
 }))"""
 
@@ -191,7 +192,8 @@ BUTTON_PROBLEMS = [
 # The same page, asked for a wrong answer and then for a button too many.
 SELF_TEST_ANSWERS = [("#working, #dead", ["New", "Newer"]), ("#working", ["New", "New"])]
 ANSWER_PROBLEMS = ["button 2 does not bring up: Newer", "#working matches 1 buttons, not 2"]
-# And one, opened at the phone's size, with a part on screen and three that are not right.
+# And one, opened at the phone's size, with a part on screen and three that are not right. It is
+# wider than the phone, so the browser zooms out, and the low part must still count as low.
 PHONE_PAGE = "/phone"
 SELF_TEST_PARTS = [("shown", "#shown", 50), ("low", "#low", 50), ("squashed", "#squashed", 50), ("gone", "#gone", 50)]
 PHONE_PROBLEMS = [
@@ -220,7 +222,7 @@ document.getElementById("late").onclick = () => {
 };"""),
     PHONE_PAGE: document('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/phone.css">'
                          '<p id="shown">Text</p><p id="low">Text</p><p id="squashed">Text</p>'),
-    "/phone.css": ("text/css; charset=utf-8", "p { position: absolute; margin: 0; top: 0; height: 100px; }"
+    "/phone.css": ("text/css; charset=utf-8", "p { position: absolute; margin: 0; top: 0; width: 600px; height: 100px; }"
                                               "#low { top: 600px; } #squashed { height: 10px; }"),
     "/sound.js": (JS, 'document.getElementById("p").style.color = "red";'),
     "/html-string.js": (JS, 'document.getElementById("p").innerHTML = "<b>Text</b>";'),

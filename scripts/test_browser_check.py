@@ -319,6 +319,7 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(b.SELF_TEST_PARTS, [(name, f"#{name}", 50) for name in ("shown", "low", "squashed", "gone")])
         self.assertIn('href="/phone.css"', body)
         self.assertIn("#low { top: 600px; }", style)
+        self.assertIn(" width: 600px;", style)  # wider than the phone, which must not hide the low part
 
     def test_the_button_page_has_a_dead_button_a_late_one_and_two_with_no_line(self):
         self.assertEqual(b.BUTTON_PROBLEMS, ["dead: pressing it changed no words on the page",

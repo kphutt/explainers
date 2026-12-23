@@ -209,3 +209,5 @@ input[type=range]{width:100%;accent-color:#F3F5F8;height:44px;margin:0;touch-act
 .z92{max-width: 1200px; margin: 28px auto 0; padding: 0 20px; box-sizing: border-box; font-size: 12px; display: flex; flex-direction: column; gap: 6px; color: #5A6878}
 /* On a phone, the first home has to fit on the first screen; scripts/browser_check.py measures it. */
 @media (max-width:719px){.z4{display:none}.z18{height:80px}}
+/* Narrower still, the longest caption takes five lines. */
+@media (max-width:339px){.z18{height:98px}}
