@@ -30,11 +30,14 @@ MARK = 8
 SYNC = "chore(backlog)"
 
 
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=REPO, capture_output=True, encoding="utf-8", check=True).stdout
+
+
 def merges(rev: str) -> list[tuple[str, list[str]]]:
     """Each change on main up to rev, newest first: its title line and the files it touched."""
     # Without quotePath=false, git wraps a name with an accent in quotes, so it no longer starts with pages/.
-    log = subprocess.run(["git", "-c", "core.quotePath=false", "log", "--first-parent", "--name-only",
-                          "--format=%x01%h %s", rev, "--"], cwd=REPO, capture_output=True, encoding="utf-8", check=True).stdout
+    log = git("-c", "core.quotePath=false", "log", "--first-parent", "--name-only", "--format=%x01%h %s", rev, "--")
     found = []
     for entry in log.split("\x01")[1:]:
         title, *files = entry.splitlines()
@@ -52,9 +55,13 @@ def counted(found: list[tuple[str, list[str]]]) -> list[tuple[str, bool]]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--at", default="origin/main", metavar="REV", help="count back from this commit")
-    rows = counted(merges(ap.parse_args().at))
+    at = ap.parse_args().at
+    if git("rev-parse", "--is-shallow-repository").strip() == "true":
+        print("This clone is shallow, and git lists its oldest commit as adding every file. Run: git fetch --unshallow")
+        return 1
+    rows = counted(merges(at))
     if len(rows) < LAST:
-        print(f"Only {len(rows)} changes to count, and the number needs {LAST}. Is this a shallow clone?")
+        print(f"Only {len(rows)} changes to count, and the number needs {LAST}.")
         return 1
     for title, page in rows:
         print("page " if page else "     ", title)

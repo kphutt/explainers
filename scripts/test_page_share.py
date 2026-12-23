@@ -74,7 +74,13 @@ class Main(unittest.TestCase):
 
     def test_too_little_history_fails_even_when_it_is_all_pages(self):
         code, out = self.run_main([PAGE] * 19)
-        self.assertEqual((code, out), (1, "Only 19 changes to count, and the number needs 20. Is this a shallow clone?\n"))
+        self.assertEqual((code, out), (1, "Only 19 changes to count, and the number needs 20.\n"))
+
+    def test_a_shallow_clone_fails_whatever_it_counts(self):
+        with mock.patch.object(p, "git", return_value="true\n") as git:
+            self.assertEqual(self.run_main([PAGE] * 20), (1, "This clone is shallow, and git lists its oldest commit "
+                                                          "as adding every file. Run: git fetch --unshallow\n"))
+        git.assert_called_once_with("rev-parse", "--is-shallow-repository")
 
     def test_it_counts_from_origin_main_unless_told(self):
         self.run_main([PAGE] * 20)
