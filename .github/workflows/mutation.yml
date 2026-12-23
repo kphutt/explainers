@@ -30,6 +30,7 @@ on:
           - make_card_previews.py
           - measure_idle_cpu.py
           - move_live_tag.py
+          - page_share.py
           - rules.py
           - smoke.py
       tests:
@@ -48,6 +49,7 @@ on:
           - test_local_verify.py
           - test_measure_idle_cpu.py
           - test_move_live_tag.py
+          - test_page_share.py
           - test_rules_failures.py
           - test_server_settings.py
           - test_smoke.py

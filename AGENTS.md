@@ -23,6 +23,7 @@ licenses; this file is how the repository works.
   what a deploy changed), `make_card_previews.py` (draws the landing-card SVGs in
   `pages/assets/previews/`; a test fails if they differ from its output), `measure_idle_cpu.py`
   (an optional idle-CPU measurement, whose browser code `browser_check.py` runs on in CI),
+  `page_share.py` (how much recent work reached the pages),
   `check_backlog.py` (the backlog files' check,
   a copy of the shared standard's script), and their `test_*.py`.
 - `.github/workflows/`: `ci.yml` (gate, image, deploy), `rollback.yml` and `mutation.yml` (the
@@ -71,6 +72,7 @@ python scripts/build.py && python scripts/check.py public   # build and check
 python -m unittest discover -s scripts -p "test_*.py"       # unit tests
 python scripts/check_workflows.py                           # the deploy workflows' static rules
 python scripts/check_backlog.py explainers EX               # the backlog files' structure
+python scripts/page_share.py                                # how much recent work reached the pages
 python scripts/local_verify.py                              # the CI ci job, locally
 python scripts/smoke.py URL                                 # smoke-test a running copy
 python scripts/smoke.py URL --local                         # ... and each REDIRECTS entry, by Host header
@@ -248,6 +250,10 @@ copied from the shared backlog standard (kphutt/skills, `skills/backlogs`, commi
      claims moves back to Ready to build. Outside PRs are never matched.
   5. Turn accepted issues into rows. Each takes the `Next ID`, and the same commit raises it.
      Never move a row into or out of On hold on your own.
+     Then run `python scripts/page_share.py`, put its last line in the sync PR's body, and order Ready
+     to build by it: under its mark, page work goes first, and a row that only adds a test or a check
+     waits, unless something broke on the live site. A page or feature the maintainer has not agreed to
+     still waits for their yes.
   6. Check each claim in a row against its source, then run
      `python scripts/check_backlog.py explainers EX`.
   7. Open the PR, titled `chore(backlog): sync to <short hash of main>`, with
