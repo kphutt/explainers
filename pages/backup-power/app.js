@@ -655,6 +655,7 @@ class Component extends DCLogic {
       var spoil = merged.filter(function (x) { return x[1] - x[0] >= 4; }).length;
       return { spoil: spoil, d: d, chores: ch, n: ch.length, other: other, driver: driver, hard: hard, runs: runs, gal: Math.round(gh * GPH), darkH: darkH, longest: longest, dark: merged };
     }
+    function tripWord(n) { return n === 1 ? "trip" : "trips"; }
     function hrs(h) { return h < 1 ? (h < 0.05 ? "none" : "under 1 h") : (h < 48 ? Math.round(h) + " h" : days(h)); }
     var R = runSandbox(SB.k, SB.T, SB.home), RS = runSandbox("ngs", SB.T, SB.home);
     var lenLabel = { 24: "1 day", 72: "3 days", 168: "1 week", 336: "2 weeks" }[SB.T];
@@ -670,7 +671,7 @@ class Component extends DCLogic {
     if (R.d.k === "ngs") verdict = lenLabel + ", " + where + ": the standby is never dark longer than " + (R.longest <= 0.6 ? "30 minutes" : hrs(R.longest)) + ". " + (R.n ? "Its only chore is a short oil check about once a day (" + R.n + " in all)." : (SB.T <= 24 ? "Nothing to do in the first day." : "")) + (SB.home !== "home" && SB.T > 24 ? " While nobody is home, nobody checks the oil; Generac advises a check every 24 hours in long outages." : "");
     else if (R.n === 0) verdict = lenLabel + ", " + where + ": nobody can set it up, so the house is dark the whole time" + (R.spoil ? " and the fridge food is lost" + (R.longest >= 48 ? ", freezer too." : ".") : ".");
     else if (R.d.k !== "ngs" && false) verdict = "";
-    else verdict = lenLabel + ", " + where + ": " + R.n + (R.n === 1 ? " trip" : " trips") + " outside" + (R.hard ? ", " + R.hard + " of them at night" : "") + (R.runs ? ", and " + R.runs + " drive" + (R.runs > 1 ? "s" : "") + " for gas by the driver" : "") + (R.darkH < 0.05 ? ". Never dark" : ". Dark for " + hrs(R.darkH) + " in all") + (R.spoil ? ", and the fridge food is lost." : "; the fridge stays cold.");
+    else verdict = lenLabel + ", " + where + ": " + R.n + " " + tripWord(R.n) + " outside" + (R.hard ? ", " + R.hard + " of them at night" : "") + (R.runs ? ", and " + R.runs + " drive" + (R.runs > 1 ? "s" : "") + " for gas by the driver" : "") + (R.darkH < 0.05 ? ". Never dark" : ". Dark for " + hrs(R.darkH) + " in all") + (R.spoil ? ", and the fridge food is lost." : "; the fridge stays cold.");
     var tiles = [
       ["Trips outside", String(R.n), "Driver " + R.driver + " \u00B7 Other " + R.other],
       ["At night (8 PM to 7 AM)", String(R.hard), R.n ? Math.round(R.hard / R.n * 100) + "% of trips" : "none"],
@@ -684,7 +685,7 @@ class Component extends DCLogic {
     var PRICE = { gas: [6770, 6770], batt: [4340, 4340], combo: [10190, 10190], ngp: [3470, 7350], ngs: [8500, 13000] };
     function r100(v) { return "$" + (Math.round(v / 100) * 100).toLocaleString("en-US"); }
     function gapText(k) { var lo = PRICE.ngs[0] - PRICE[k][1], hi = PRICE.ngs[1] - PRICE[k][0]; if (hi <= 0) return "about " + r100(-hi) + " to " + r100(-lo) + " less"; if (lo >= 0) return "about " + r100(lo) + " to " + r100(hi) + " more"; return "from " + r100(-lo) + " less to " + r100(hi) + " more"; }
-    var vsStandby = R.d.k === "ngs" ? "This is the standby." : "Compared with the standby: " + (dTrips >= 0 ? dTrips + " more trips outside" : -dTrips + " fewer trips") + ", " + (R.darkH - RS.darkH < 1 ? "about the same time in the dark" : hrs(R.darkH - RS.darkH) + " more in the dark") + ". The standby costs " + gapText(R.d.k) + " to install.";
+    var vsStandby = R.d.k === "ngs" ? "This is the standby." : "Compared with the standby: " + (dTrips >= 0 ? dTrips + " more " + tripWord(dTrips) + " outside" : -dTrips + " fewer " + tripWord(-dTrips)) + ", " + (R.darkH - RS.darkH < 1 ? "about the same time in the dark" : hrs(R.darkH - RS.darkH) + " more in the dark") + ". The standby costs " + gapText(R.d.k) + " to install.";
     // Timeline strip: amber = power, navy = dark, orange ticks = someone had to go out.
     var stops = [], pos = 0, PCT = function (h) { return (h / SB.T * 100).toFixed(2) + "%"; };
     R.dark.forEach(function (x) { if (x[0] > pos) stops.push("#FFC94D " + PCT(pos) + " " + PCT(x[0])); stops.push("#1C2A3C " + PCT(x[0]) + " " + PCT(x[1])); pos = x[1]; });
@@ -714,7 +715,7 @@ class Component extends DCLogic {
     });
     var picked = chipDefs.filter(function (c) { return prio[c[0]]; }).map(function (c) { return c[0]; });
     var byTrips = defs.slice().sort(function (a, b2) { return (cur[a.k].darkH - cur[b2.k].darkH) || (cur[a.k].n - cur[b2.k].n); });
-    var fit = "Tap what matters to you to rank the five options.", fitWhy = "For " + lenLabel + ", " + where + ", by time dark, then trips outside: " + byTrips.map(function (d) { return d.name + " (" + (cur[d.k].darkH < 0.05 ? "never dark" : hrs(cur[d.k].darkH) + " dark") + ", " + cur[d.k].n + " trips)"; }).join("  \u00B7  ") + ". Scores use this simulation; \"Nothing to move\" and \"Quietest\" are judgment calls from the specs.";
+    var fit = "Tap what matters to you to rank the five options.", fitWhy = "For " + lenLabel + ", " + where + ", by time dark, then trips outside: " + byTrips.map(function (d) { return d.name + " (" + (cur[d.k].darkH < 0.05 ? "never dark" : hrs(cur[d.k].darkH) + " dark") + ", " + cur[d.k].n + " " + tripWord(cur[d.k].n) + ")"; }).join("  \u00B7  ") + ". Scores use this simulation; \"Nothing to move\" and \"Quietest\" are judgment calls from the specs.";
     if (picked.length) {
       var ranked = defs.map(function (d) {
         var s2 = 0;
@@ -782,7 +783,7 @@ class Component extends DCLogic {
       playBg: "#F3F5F8", playInk: "#13202E",
       opts: opts, chips: chips, fit: fit, fitWhy: fitWhy,
       stageCls: playing ? "" : "paused",
-      headline: R.d.k === "ngs" ? "Never dark more than 30 min" : (R.n === 0 ? "Dark the whole time" : R.n + (R.n === 1 ? " trip" : " trips") + " outside"),
+      headline: R.d.k === "ngs" ? "Never dark more than 30 min" : (R.n === 0 ? "Dark the whole time" : R.n + " " + tripWord(R.n) + " outside"),
       sbSetups: sbSetups, sbLens: sbLens, sbHomes: sbHomes, verdict: verdict, tiles: tiles, vsStandby: vsStandby, timeline: timeline, tlEnd: lenLabel,
       nudgeVacation: function () { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) {} var v = self.renderVals(); stopPlay(); jumpTo(42, { playing: false }); setTimeout(function () { var v2 = self.renderVals(); if (!self.state.away) v2.toggleAway(); setTimeout(function () { var v3 = self.renderVals(); if (!self._timer) v3.togglePlay(); }, 120); }, 60); },
       nudgeChores: function () { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) {} stopPlay(); self.setState({ auto: false }); setTimeout(function () { self.renderVals().reset(); }, 30); },
