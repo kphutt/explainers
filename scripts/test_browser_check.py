@@ -138,12 +138,85 @@ class Serve(unittest.TestCase):
         self.assertEqual(threading.active_count(), threads)
 
 
+def page(value, **more):
+    """A browser whose page answers every script with value."""
+    return mock.Mock(events=[answered()], **{"call.return_value": {"result": {"value": value}, **more}})
+
+
+class RunInPage(unittest.TestCase):
+    def test_it_calls_the_function_with_its_arguments_and_waits_for_the_value(self):
+        ws = page("said")
+        self.assertEqual(b.run_in_page(ws, "(f)", ['a"b'], 3), "said")
+        ws.call.assert_called_once_with("Runtime.evaluate", expression='(f)(["a\\"b"], 3)', awaitPromise=True, returnByValue=True)
+
+    def test_a_script_that_throws_stops_the_check(self):
+        with self.assertRaises(RuntimeError) as caught:
+            b.run_in_page(page(None, exceptionDetails="boom"), "(f)")
+        self.assertEqual(str(caught.exception), "the check's own script failed in the page: boom")
+
+
+class PressControls(unittest.TestCase):
+    CONTROLS = [("one", ["#a"], "#b"), ("two", [], "#c")]
+
+    def press(self, loads=(), answers=None, during=(), controls=CONTROLS):
+        """press_controls() with each load's problems, and the page's answer to each script."""
+        loads, self.ran, ws = iter(loads), [], mock.Mock(events=[answered()])
+
+        def run(ws, function, *args):
+            self.ran.append((function, *args))
+            ws.events.extend(during)
+            return (answers or {}).get(args[1] if function == b.PRESS else b.UNCOVERED, [] if function == b.UNCOVERED else "")
+        with mock.patch.object(b, "open_page", side_effect=lambda *a: next(loads, [])) as self.opened, \
+                mock.patch.object(b, "run_in_page", side_effect=run):
+            return b.press_controls(ws, URL, list(controls))
+
+    def test_each_control_is_pressed_on_a_fresh_page_and_all_are_counted_each_time(self):
+        self.assertEqual(self.press(), [])
+        self.assertEqual([c.args[1:] for c in self.opened.call_args_list], [(URL, 0)] * 3)
+        count = (b.UNCOVERED, ["#b", "#c"])
+        self.assertEqual(self.ran, [(b.PRESS, ["#a"], "#b", 100, 3000, 500), count,
+                                    (b.PRESS, [], "#c", 100, 3000, 500), count, count])
+
+    def test_a_press_that_shows_nothing_names_its_control(self):
+        self.assertEqual(self.press(answers={"#c": "nothing"}), ["two: nothing"])
+
+    def test_an_error_after_the_press_counts_too(self):
+        self.assertEqual(self.press(answers={"#b": "nothing"}, during=[log("bad")], controls=self.CONTROLS[:1]),
+                         ["one: nothing", "one: browser error: bad"])
+
+    def test_a_page_that_does_not_open_is_not_pressed(self):
+        self.assertEqual(self.press(loads=[["shut"]]), ["one: shut"])
+        self.assertEqual([r[0] for r in self.ran], [b.PRESS, b.UNCOVERED, b.UNCOVERED])
+
+    def test_a_control_with_no_line_fails_once_however_often_it_is_seen(self):
+        self.assertEqual(self.press(answers={b.UNCOVERED: ["<button> New"]}), ["no line of CONTROLS covers <button> New"])
+
+    def test_a_control_with_no_line_that_only_a_press_shows_fails(self):
+        seen = iter([["<button> Late"], ["<button> Later"], []])
+        with mock.patch.object(b, "open_page", return_value=[]), \
+                mock.patch.object(b, "run_in_page", side_effect=lambda ws, f, *a: "" if f == b.PRESS else next(seen)):
+            found = b.press_controls(mock.Mock(events=[answered()]), URL, self.CONTROLS)
+        self.assertEqual(found, ["no line of CONTROLS covers <button> Late", "no line of CONTROLS covers <button> Later"])
+
+    def test_the_last_load_counts_too(self):
+        self.assertEqual(self.press(loads=[["shut"]], controls=[]), ["shut"])
+
+    def test_the_lines_name_pages_that_exist_and_each_control_once(self):
+        for path, controls in b.CONTROLS.items():
+            self.assertIn(path.strip("/"), b.slugs())
+            for column in (0, 2):
+                self.assertEqual(len({c[column] for c in controls}), len(controls))
+
+
 class SelfTest(unittest.TestCase):
-    def run_with(self, answers):
+    def run_with(self, answers, pressed=b.BUTTON_PROBLEMS):
         """self_test() with open_page() answering each path from answers."""
-        with mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: answers["/" + url.rsplit("/", 1)[1]]) as opened:
+        with mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: answers["/" + url.rsplit("/", 1)[1]]) as opened, \
+                mock.patch.object(b, "press_controls", return_value=pressed) as pressing:
             wrong = b.self_test(mock.Mock(), 1)
         self.assertEqual(opened.call_count, len(b.SELF_TEST))
+        self.assertTrue(pressing.call_args.args[1].endswith("/buttons"))
+        self.assertEqual(pressing.call_args.args[2], b.SELF_TEST_CONTROLS)
         return wrong
 
     def good(self):
@@ -162,6 +235,25 @@ class SelfTest(unittest.TestCase):
                 self.assertEqual(self.run_with({**self.good(), path: found}),
                                  [f"self-test page {path} should fail with {text!r}, and reported {found}"])
 
+    def test_a_button_page_that_reports_anything_else_is_wrong(self):
+        self.assertEqual(self.run_with(self.good(), pressed=["odd"]),
+                         [f"self-test page /buttons should report {b.BUTTON_PROBLEMS}, and reported ['odd']"])
+
+    def test_the_button_page_has_a_dead_button_a_late_one_and_two_with_no_line(self):
+        self.assertEqual(b.BUTTON_PROBLEMS, ["dead: pressing it changed no words on the page",
+                                             "late: console error: broken later",
+                                             "no line of CONTROLS covers <button> Extra",
+                                             "no line of CONTROLS covers <button> Shown later"])
+        body, script = b.SELF_TEST_FILES["/buttons"][1], b.SELF_TEST_FILES["/buttons.js"]
+        self.assertEqual(body.count("<button"), 4)
+        for _, first, target in b.SELF_TEST_CONTROLS:
+            self.assertEqual(first, [])
+            self.assertIn(f'id="{target[1:]}"', body)
+        self.assertIn('getElementById("working").onclick', script[1])
+        self.assertIn('getElementById("late").onclick', script[1])
+        self.assertNotIn("dead", script[1])
+        self.assertEqual(script[0], b.JS)
+
     def test_a_sound_page_that_fails_is_wrong(self):
         self.assertEqual(self.run_with({**self.good(), b.SOUND: ["oops"]}), ["self-test page /sound should pass: oops"])
 
@@ -174,7 +266,7 @@ class SelfTest(unittest.TestCase):
             with urllib.request.urlopen(url.rsplit("/", 1)[0] + "/favicon.ico") as r:
                 self.assertEqual(r.status, 200)
             return []
-        with mock.patch.object(b, "open_page", side_effect=fetch):
+        with mock.patch.object(b, "open_page", side_effect=fetch), mock.patch.object(b, "press_controls"):
             b.self_test(mock.Mock(), 1)
         self.assertEqual(set(seen.values()), {b.expected_headers()["Content-Security-Policy"]})
 
@@ -201,7 +293,7 @@ class CommandLine(unittest.TestCase):
 
 
 class Main(unittest.TestCase):
-    def run_main(self, argv, wrong=(), pages=None):
+    def run_main(self, argv, wrong=(), pages=None, presses=None):
         ws, out = mock.Mock(), io.StringIO()
 
         @contextlib.contextmanager
@@ -211,11 +303,14 @@ class Main(unittest.TestCase):
         with mock.patch.object(sys, "argv", ["browser_check.py", *argv]), \
                 mock.patch.object(b, "find_chrome", side_effect=lambda given: given or "found"), \
                 mock.patch.object(b, "browser", browser), mock.patch.object(b, "slugs", return_value=["one", "two"]), \
+                mock.patch.object(b, "CONTROLS", {"/two/": ["its controls"]}), \
+                mock.patch.object(b, "press_controls", side_effect=lambda ws, url, c: (presses or {}).get(url, [])) as pressed, \
                 mock.patch.object(b, "self_test", return_value=list(wrong)) as self_test, \
                 mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: (pages or {}).get(url, [])) as opened, \
                 contextlib.redirect_stdout(out):
             code = b.main()
         self.settles = {self_test.call_args.args[1], *(c.args[2] for c in opened.call_args_list)}
+        self.pressed = [c.args[1:] for c in pressed.call_args_list]
         return code, out.getvalue(), ws, [c.args[1] for c in opened.call_args_list]
 
     def test_it_opens_the_landing_page_every_explainer_and_the_404_page(self):
@@ -225,11 +320,16 @@ class Main(unittest.TestCase):
         self.assertTrue(out.startswith("Browser check passed against http://h:1: 4 page(s) opened"), out)
         self.assertIn("(/, /one/, /two/, /404.html)", out)
         self.assertIn("4 broken pages", out)
+        self.assertIn("Pressed 1 kinds of control", out)
+        self.assertEqual(self.pressed, [("http://h:1/", []), ("http://h:1/one/", []), ("http://h:1/two/", ["its controls"]),
+                                        ("http://h:1/404.html", [])])
         self.assertEqual((self.chrome, self.settles), ("found", {1}))
         ws.sock.settimeout.assert_called_once_with(b.LOAD_SECONDS)
         self.assertEqual([c.args[0] for c in ws.call.call_args_list],
-                         ["Page.enable", "Network.enable", "Log.enable", "Runtime.enable", "Network.setCacheDisabled"])
-        self.assertEqual(ws.call.call_args.kwargs, {"cacheDisabled": True})
+                         ["Page.enable", "Network.enable", "Log.enable", "Runtime.enable", "Network.setCacheDisabled",
+                          "Emulation.setEmulatedMedia"])
+        self.assertEqual([c.kwargs for c in ws.call.call_args_list[4:]], [
+            {"cacheDisabled": True}, {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]}])
 
     def test_only_slashes_are_cut_from_the_end_of_the_address(self):
         _, _, _, opened = self.run_main(["http://hostX/"])
@@ -244,10 +344,17 @@ class Main(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("FAILED against http://h:1 (2 problem(s))", out)
         self.assertIn("  - /two/: bad\n  - /two/: worse\n", out)
+        self.assertEqual(self.pressed, [])
+
+    def test_a_control_that_does_nothing_fails_and_names_the_page(self):
+        code, out, _, _ = self.run_main(["http://h:1"], presses={"http://h:1/two/": ["play: dead"]})
+        self.assertEqual(code, 1)
+        self.assertIn("(1 problem(s))", out)
+        self.assertIn("  - /two/: play: dead\n", out)
 
     def test_a_failed_self_test_fails_the_run_and_opens_no_page(self):
         code, out, _, opened = self.run_main(["http://h:1"], wrong=["self-test page broke"])
-        self.assertEqual((code, opened), (1, []))
+        self.assertEqual((code, opened, self.pressed), (1, [], []))
         self.assertIn("  - self-test page broke\n", out)
 
 

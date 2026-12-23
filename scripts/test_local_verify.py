@@ -75,6 +75,15 @@ class Main(unittest.TestCase):
                          ["build failed", "build check failed", "workflow check failed", "backlog check failed", "unit tests failed"])
         self.assertIn("the CI ci job (no smoke test or browser check: pass --smoke URL)\n", out)
 
+    def test_quick_runs_everything_but_the_unit_tests(self):
+        _, full, _ = main_with([])
+        result, ran, out = main_with(["--quick"])
+        self.assertEqual(result, 0)
+        self.assertEqual(ran, full[:-1])
+        self.assertIn("unittest", full[-1][0])
+        self.assertEqual(out, "\nquick local gate passed -- the CI ci job also runs the unit tests, "
+                              "a smoke test and a browser check\n")
+
     def test_smoke_adds_the_local_smoke_test_then_the_browser_check(self):
         result, ran, out = main_with(["--smoke", "http://127.0.0.1:8080"])
         self.assertEqual(result, 0)
@@ -102,7 +111,7 @@ class Main(unittest.TestCase):
         self.assertEqual(ran, ["build failed", "build check failed"])
 
     def test_other_arguments_exit_with_the_usage(self):
-        for argv in (["--smoke"], ["--smoke", "a", "b"], ["--other"], ["url"], ["url", "--smoke"]):
+        for argv in (["--smoke"], ["--smoke", "a", "b"], ["--other"], ["--quick", "x"], ["url"], ["url", "--smoke"]):
             with self.assertRaises(SystemExit) as cm:
                 main_with(argv)
             self.assertEqual(cm.exception.code, local_verify.__doc__, argv)

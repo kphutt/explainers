@@ -41,7 +41,8 @@ python scripts/local_verify.py                              # build, checks and 
 5. Run `python scripts/local_verify.py`. It catches markup that breaks a rule.
 6. Run the container, as [AGENTS.md](AGENTS.md) shows, and use the page through it with the
    browser console open. The server's headers make the browser block anything the check
-   script misses. CI opens the page too, but it clicks nothing, so try every control.
+   script misses. CI opens the page too, and presses each control listed in `CONTROLS` in
+   `scripts/browser_check.py`. A new button, field or list needs a line there.
 
 The rules:
 

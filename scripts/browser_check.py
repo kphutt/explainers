@@ -9,8 +9,12 @@ from elsewhere, and only a browser shows what that breaks.
 
 It opens the landing page, every pages/<slug>/ and 404.html of the copy running at the address.
 A page passes when it answers 200, finishes loading, and by a short wait after that has logged no console
-error, thrown no exception and had no load fail. It does not click anything, and it does not judge
-how a page looks.
+error, thrown no exception and had no load fail. It does not judge how a page looks.
+
+Then it uses the controls. CONTROLS says how to press each kind of control a page has. Each press
+starts from a fresh copy of the page, and fails if the words on the page stay the same or the browser
+complains. A button, field or list that no line of CONTROLS covers fails too, so a new one needs a line.
+It presses from script, so it does not notice a control that something else on the page covers up.
 
 First it checks itself: it serves small pages of its own, with the headers from server/sws.toml,
 and stops unless the broken ones fail and the sound one passes. So a browser that stopped
@@ -24,6 +28,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import http.server
+import json
 import sys
 import threading
 from pathlib import Path
@@ -34,6 +39,75 @@ from measure_idle_cpu import WebSocket, browser, find_chrome  # noqa: E402
 from smoke import expected_headers, slugs  # noqa: E402
 
 LOAD_SECONDS = 30  # how long a page may take to finish loading, and the browser to answer
+PRESS_SECONDS = 3  # how long a page may take to show what a press changed
+LATE_SECONDS = 0.5  # how long to keep listening after that, for what the press set off for later
+
+# Page path to its controls: a name, the CSS selectors to press first, and the selector to press. The
+# first match is pressed; a slider is moved to HOURS. The last selector also says which controls the
+# line covers.
+HOURS = 100
+CLOCK = "#clock-range"
+CHORES = '[data-on-click="toggleAuto"]'
+CONTROLS: dict[str, list[tuple[str, list[str], str]]] = {
+    "/backup-power/": [
+        ("clock slider", [], CLOCK),
+        ("play", [], '[data-on-click="togglePlay"]'),
+        ("chores: auto or by hand", [], CHORES),
+        ("reset", [CLOCK], '[data-on-click="reset"]'),
+        ("jump to a time", [CLOCK], '[data-on-click="p.pick"]'),
+        ("vacation", [], '[data-on-click="toggleAway"]'),
+        ("the waiting chores' button", [CHORES, CLOCK], '[data-on-click="promptAct"]'),
+        ("one home's chore", [CHORES, CLOCK], '[data-on-click="o.tap"]'),
+        ("try: vacation", [], '[data-on-click="nudgeVacation"]'),
+        ("try: do the chores", [], '[data-on-click="nudgeChores"]'),
+        ("try: day 7", [], '[data-on-click="nudgeWeek"]'),
+        ("numbers: option", [], '.sbrow .g2 [data-on-click="c.pick"]'),
+        ("numbers: length", [], '.sbrow .g4 [data-on-click="c.pick"]'),
+        ("numbers: who is home", [], '.sbrow .g3 [data-on-click="c.pick"]'),
+        ("what matters most", [], '.sbopts:not(.sbrow *) [data-on-click="c.pick"]'),
+    ],
+    "/super-element/": [("take out a panel", [], ".w-pick")],
+}
+
+# Runs in the page. Presses first, then target, and returns what went wrong, or "" if the words on the
+# page changed. Of several matches it takes the first one shown that is not already chosen.
+PRESS = """(async (first, target, hours, ms, late) => {
+  const wait = (n) => new Promise((done) => setTimeout(done, n));
+  const press = (css) => {
+    const el = [...document.querySelectorAll(css)].find((e) =>
+      e.getClientRects().length && (e.getAttribute("aria-pressed") !== "true" || !e.matches(".sbchip")));
+    if (!el) return `nothing to press matches ${css}`;
+    if (el.type === "range") {
+      el.value = hours;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    } else el.click();
+    return "";
+  };
+  // A section the browser skips while it is off screen has no words to read, and scrolling would change that.
+  for (const el of document.querySelectorAll("body *"))
+    if (getComputedStyle(el).contentVisibility === "auto") el.style.contentVisibility = "visible";
+  for (const css of first) {
+    const wrong = press(css);
+    if (wrong) return wrong;
+    await wait(100);
+  }
+  const before = document.body.innerText;
+  await wait(300);
+  if (document.body.innerText !== before) return "the page changes by itself, so a press shows nothing";
+  const wrong = press(target);
+  if (wrong) return wrong;
+  for (const end = Date.now() + ms; Date.now() < end; await wait(50))
+    if (document.body.innerText !== before) {
+      await wait(late);
+      return "";
+    }
+  return "pressing it changed no words on the page";
+})"""
+
+# Runs in the page. Returns each control that none of the selectors covers.
+UNCOVERED = """((covered) => [...document.querySelectorAll("button, input, select, textarea")]
+  .filter((e) => !covered.some((css) => e.matches(css)))
+  .map((e) => `<${e.localName}> ${e.getAttribute("aria-label") || e.innerText || e.id}`.trim()))"""
 
 HTML = "text/html; charset=utf-8"
 JS = "text/javascript; charset=utf-8"
@@ -52,6 +126,16 @@ SELF_TEST = {
     "/console-error": document('<script src="/console-error.js"></script>'),
     "/missing-file": document('<img src="/no-such-file.png" alt="">'),
 }
+# One more self-test page has a button that works, one that does nothing, one no line covers, and one
+# that works but a moment later reports an error and shows another button no line covers.
+BUTTONS = "/buttons"
+SELF_TEST_CONTROLS = [("working", [], "#working"), ("dead", [], "#dead"), ("late", [], "#late")]
+BUTTON_PROBLEMS = [
+    "dead: pressing it changed no words on the page",
+    "late: console error: broken later",
+    "no line of CONTROLS covers <button> Extra",
+    "no line of CONTROLS covers <button> Shown later",
+]
 BROKEN = {
     "/inline-style": "inline style",
     "/html-string": "TrustedHTML",
@@ -60,6 +144,17 @@ BROKEN = {
 }
 SELF_TEST_FILES = {
     "/favicon.ico": ("image/x-icon", ""),  # Chrome asks for it, and a 404 would fail every page
+    BUTTONS: document('<p id="p">Text</p><button id="working">Working</button><button id="dead">Dead</button>'
+                      '<button id="late">Late</button><button>Extra</button><script src="/buttons.js"></script>'),
+    "/buttons.js": (JS, """const change = () => { document.getElementById("p").textContent = "New"; };
+document.getElementById("working").onclick = change;
+document.getElementById("late").onclick = () => {
+  change();
+  setTimeout(() => {
+    document.body.appendChild(document.createElement("button")).textContent = "Shown later";
+    console.error("broken later");
+  }, 200);
+};"""),
     "/sound.js": (JS, 'document.getElementById("p").style.color = "red";'),
     "/html-string.js": (JS, 'document.getElementById("p").innerHTML = "<b>Text</b>";'),
     "/console-error.js": (JS, 'console.error("broken");'),
@@ -134,10 +229,39 @@ def open_page(ws: WebSocket, url: str, settle: float) -> list[str]:
     return problems
 
 
+def run_in_page(ws: WebSocket, function: str, *args):
+    """Call a JavaScript function in the open page and return its value."""
+    call = f"{function}({', '.join(json.dumps(a) for a in args)})"
+    answer = ws.call("Runtime.evaluate", expression=call, awaitPromise=True, returnByValue=True)
+    if "exceptionDetails" in answer:
+        raise RuntimeError(f"the check's own script failed in the page: {answer['exceptionDetails']}")
+    return answer["result"]["value"]
+
+
+def press_controls(ws: WebSocket, url: str, controls: list[tuple[str, list[str], str]]) -> list[str]:
+    """Press each control on its own fresh copy of the page. Before and after, look for controls with no line."""
+    problems, loose = [], []
+    covered = [target for _, _, target in controls]
+    for name, first, target in controls:
+        found = open_page(ws, url, 0)
+        if not found:
+            wrong = run_in_page(ws, PRESS, first, target, HOURS, PRESS_SECONDS * 1000, LATE_SECONDS * 1000)
+            found = ([wrong] if wrong else []) + problems_in(ws.events, url)
+            loose += run_in_page(ws, UNCOVERED, covered)
+        problems += [f"{name}: {p}" for p in found]
+    found = open_page(ws, url, 0)
+    loose += run_in_page(ws, UNCOVERED, covered)
+    return problems + found + [f"no line of CONTROLS covers {c}" for c in dict.fromkeys(loose)]
+
+
 def self_test(ws: WebSocket, settle: float) -> list[str]:
     """Problems with the check itself: a broken page that passed, or the sound one that failed."""
     wrong = []
     with serve({**SELF_TEST, **SELF_TEST_FILES}, expected_headers()) as base:
+        # First, because it moves on quickly: a load still running when the server stops would count later.
+        found = press_controls(ws, base + BUTTONS, SELF_TEST_CONTROLS)
+        if found != BUTTON_PROBLEMS:
+            wrong.append(f"self-test page {BUTTONS} should report {BUTTON_PROBLEMS}, and reported {found}")
         for path in SELF_TEST:
             found = open_page(ws, base + path, settle)
             if path == SOUND:
@@ -160,9 +284,14 @@ def main() -> int:
         for domain in ("Page", "Network", "Log", "Runtime"):
             ws.call(f"{domain}.enable")
         ws.call("Network.setCacheDisabled", cacheDisabled=True)
+        # Pages start nothing by themselves for a reader who asks for less motion, so a change is the press.
+        ws.call("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
         failures = self_test(ws, a.settle)
         if not failures:
             failures = [f"{path}: {p}" for path in paths for p in open_page(ws, base + path, a.settle)]
+        if not failures:
+            failures = [f"{path}: {p}" for path in paths
+                        for p in press_controls(ws, base + path, CONTROLS.get(path, []))]
     if failures:
         print(f"Browser check FAILED against {base} ({len(failures)} problem(s)):")
         for failure in failures:
@@ -170,6 +299,7 @@ def main() -> int:
         return 1
     print(f"Browser check passed against {base}: {len(paths)} page(s) opened with no console error and no")
     print(f"failed load ({', '.join(paths)}); the self-test's {len(BROKEN)} broken pages all failed.")
+    print(f"Pressed {sum(map(len, CONTROLS.values()))} kinds of control, and each changed its page.")
     return 0
 
 
