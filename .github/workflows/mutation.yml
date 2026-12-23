@@ -1,0 +1,104 @@
+name: Mutation check
+
+# Runs the shared mutation command on one changed Python file in scripts/, on GitHub's runner
+# instead of a contributor's machine (AGENTS.md, "Mutation check"). Started by hand, on a
+# pushed branch that contains this file:
+#
+#     gh workflow run mutation.yml --ref <branch> -f file=smoke.py -f tests=test_smoke.py
+#
+# It is not a required check. mutate.py exits 1, and so the run fails, when a mutant survives,
+# times out or breaks the run, when the tests fail with no mutant, when nothing was mutated, and
+# when poodle crashes or leaves no report. Its first line of output names the commit it tested.
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "The changed file in scripts/"
+        required: true
+        type: choice
+        # GitHub refuses a name that is not listed. check_backlog.py is a copy, tested in
+        # kphutt/skills, so it is left out.
+        options:
+          - browser_check.py
+          - build.py
+          - check.py
+          - check_workflows.py
+          - harden_github.py
+          - indexnow.py
+          - local_verify.py
+          - make_card_previews.py
+          - measure_idle_cpu.py
+          - move_live_tag.py
+          - rules.py
+          - smoke.py
+      tests:
+        description: "The one test file in scripts/ that covers the change"
+        required: true
+        type: choice
+        options:
+          - test_browser_check.py
+          - test_card_previews.py
+          - test_check.py
+          - test_check_workflows.py
+          - test_check_workflows_more.py
+          - test_harden_github.py
+          - test_indexnow.py
+          - test_indexnow_main.py
+          - test_local_verify.py
+          - test_measure_idle_cpu.py
+          - test_move_live_tag.py
+          - test_rules_failures.py
+          - test_server_settings.py
+          - test_smoke.py
+          - test_smoke_main.py
+
+permissions:
+  contents: read
+
+# A repeat of the same pair on the same branch cancels the older run.
+concurrency:
+  group: "mutation-${{ github.ref }}-${{ inputs.file }}-${{ inputs.tests }}"
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  mutate:
+    runs-on: ubuntu-24.04
+    # Longer than the command's own limit below, so it stops first and prints its counts so far.
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history: only the lines changed since origin/main are mutated.
+          fetch-depth: 0
+          persist-credentials: false
+      # The command itself, never a copy or a rewrite. Dependabot does not track this commit; keep
+      # it the one AGENTS.md names.
+      - name: Check out the mutation command
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kphutt/skills
+          ref: fb3c9e5c8001a6d3f8b75fc7081ab8a084093538
+          path: .mutation/skills
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      # Dependabot does not track this pin either.
+      - name: Install uv (wheels only)
+        run: python -m pip install --only-binary ":all:" uv==0.13.14
+      - name: Mutate the changed lines
+        env:
+          FILE: ${{ inputs.file }}
+          TESTS: ${{ inputs.tests }}
+          # Use the Python set up above, never one uv downloads.
+          UV_PYTHON_DOWNLOADS: never
+        run: >-
+          python .mutation/skills/scripts/mutation/mutate.py "scripts/${FILE}"
+          --tests "scripts/${TESTS}" --base origin/main --timeout 3600

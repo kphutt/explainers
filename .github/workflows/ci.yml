@@ -34,7 +34,8 @@ defaults:
 
 jobs:
   # Every check, as steps of one job: the secret scan, the build and its gate, the workflow
-  # check, the unit tests, then the container, run read-only and smoke-tested on the runner.
+  # check, the unit tests, then the container, run read-only, smoke-tested and opened in a
+  # browser on the runner.
   # One job because each job is billed and booted separately, and these are seconds of work
   # each. Runs on pull requests too, so a change that breaks the image or a header fails
   # review, not the deploy. The same commands run at pre-push (scripts/local_verify.py).
@@ -92,7 +93,11 @@ jobs:
         run: |
           docker run -d --name explorables -p 8080:8080 --read-only explorables:candidate
           python3 scripts/smoke.py http://127.0.0.1:8080 --local
-      - name: Show the server log if the smoke test failed
+      # The runner image comes with Chrome, so nothing is installed. It opens every page and
+      # fails on whatever the browser blocks under the real headers.
+      - name: Open every page in a browser
+        run: python3 scripts/browser_check.py http://127.0.0.1:8080
+      - name: Show the server log if a check of the container failed
         if: failure()
         run: docker logs explorables || true
       - name: Keep the image for the deploy job
