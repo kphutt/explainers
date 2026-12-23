@@ -4,7 +4,7 @@ A short reading page about a 1978 engineering PhD thesis on precast concrete pan
 in earthquakes, and its "super element", a shortcut that cut the computer time. It also says
 where the work to digitize the thesis stands.
 
-Live at <https://explainables.kphutt.com/super-element/>.
+Live at <https://explainers.kphutt.com/super-element/>.
 
 ## Files
 

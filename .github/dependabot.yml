@@ -1,6 +1,7 @@
 version: 2
 
-# Every pin in this repository has an ecosystem here, so a pin that is merely old still gets a
+# Every pin in this repository has an ecosystem here, except the two in mutation.yml that are
+# bumped by hand (AGENTS.md, "Dependencies"), so a pin that is merely old still gets a
 # pull request, and every bump passes the same gate and review as any other change.
 #
 # Every entry waits 7 days after a release before proposing it, so a compromised release is

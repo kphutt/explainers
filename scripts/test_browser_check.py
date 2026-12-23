@@ -193,7 +193,7 @@ class Main(unittest.TestCase):
         self.settles = {self_test.call_args.args[1], *(c.args[2] for c in opened.call_args_list)}
         return code, out.getvalue(), ws, [c.args[1] for c in opened.call_args_list]
 
-    def test_it_opens_the_landing_page_every_explainable_and_the_404_page(self):
+    def test_it_opens_the_landing_page_every_explainer_and_the_404_page(self):
         code, out, ws, opened = self.run_main(["http://h:1/"])
         self.assertEqual(code, 0)
         self.assertEqual(opened, ["http://h:1/", "http://h:1/one/", "http://h:1/two/", "http://h:1/404.html"])

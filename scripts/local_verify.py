@@ -12,8 +12,9 @@ own: it runs the commands of the `ci` job in .github/workflows/ci.yml, in the sa
 
 The secret scan runs at the pre-commit stage instead (gitleaks, in the same config). The
 container build needs Docker; with --smoke URL it runs `scripts/smoke.py URL --local` and
-`scripts/browser_check.py URL` (which needs Chrome), as the ci job does, against a copy already running there, such as `docker run --rm -p 8080:8080 --read-only
-explorables` or static-web-server started on public/ with server/sws.toml.
+`scripts/browser_check.py URL` (which needs Chrome), as the ci job does, against a copy
+already running there, such as `docker run --rm -p 8080:8080 --read-only explainers` or
+static-web-server started on public/ with server/sws.toml.
 
 What it does add is CI's precondition, a clean output directory: CI builds into a fresh
 checkout, and scripts/build.py empties public/ first, so a file deleted from pages/ cannot
