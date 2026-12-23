@@ -220,3 +220,5 @@ input[type=range]{width:100%;accent-color:#F3F5F8;height:44px;margin:0;touch-act
 @media (max-width:719px){.z4{display:none}.z18{height:80px}}
 /* Narrower still, the longest caption takes five lines. */
 @media (max-width:339px){.z18{height:98px}}
+/* On the narrowest phones, "Chores: auto" and "2 weeks" have to stay inside their buttons. */
+@media (max-width:359px){.z13,.z14{padding:8px 2px;font-size:13px}.sbopts.g4 .sbchip{padding:6px 2px}}
