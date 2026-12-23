@@ -170,11 +170,12 @@ class PressControls(unittest.TestCase):
                 mock.patch.object(b, "run_in_page", side_effect=run):
             return b.press_controls(ws, URL, list(controls))
 
-    def test_each_control_is_pressed_on_a_fresh_page_and_then_all_are_counted(self):
+    def test_each_control_is_pressed_on_a_fresh_page_and_all_are_counted_each_time(self):
         self.assertEqual(self.press(), [])
         self.assertEqual([c.args[1:] for c in self.opened.call_args_list], [(URL, 0)] * 3)
-        self.assertEqual(self.ran, [(b.PRESS, ["#a"], "#b", 100, 3000), (b.PRESS, [], "#c", 100, 3000),
-                                    (b.UNCOVERED, ["#b", "#c"])])
+        count = (b.UNCOVERED, ["#b", "#c"])
+        self.assertEqual(self.ran, [(b.PRESS, ["#a"], "#b", 100, 3000, 500), count,
+                                    (b.PRESS, [], "#c", 100, 3000, 500), count, count])
 
     def test_a_press_that_shows_nothing_names_its_control(self):
         self.assertEqual(self.press(answers={"#c": "nothing"}), ["two: nothing"])
@@ -185,10 +186,17 @@ class PressControls(unittest.TestCase):
 
     def test_a_page_that_does_not_open_is_not_pressed(self):
         self.assertEqual(self.press(loads=[["shut"]]), ["one: shut"])
-        self.assertEqual([r[0] for r in self.ran], [b.PRESS, b.UNCOVERED])
+        self.assertEqual([r[0] for r in self.ran], [b.PRESS, b.UNCOVERED, b.UNCOVERED])
 
-    def test_a_control_with_no_line_fails(self):
+    def test_a_control_with_no_line_fails_once_however_often_it_is_seen(self):
         self.assertEqual(self.press(answers={b.UNCOVERED: ["<button> New"]}), ["no line of CONTROLS covers <button> New"])
+
+    def test_a_control_with_no_line_that_only_a_press_shows_fails(self):
+        seen = iter([[], ["<button> Late"], []])
+        with mock.patch.object(b, "open_page", return_value=[]), \
+                mock.patch.object(b, "run_in_page", side_effect=lambda ws, f, *a: "" if f == b.PRESS else next(seen)):
+            found = b.press_controls(mock.Mock(events=[answered()]), URL, self.CONTROLS)
+        self.assertEqual(found, ["no line of CONTROLS covers <button> Late"])
 
     def test_the_last_load_counts_too(self):
         self.assertEqual(self.press(loads=[["shut"]], controls=[]), ["shut"])
@@ -231,15 +239,18 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(self.run_with(self.good(), pressed=["odd"]),
                          [f"self-test page /buttons should report {b.BUTTON_PROBLEMS}, and reported ['odd']"])
 
-    def test_the_button_page_has_a_dead_button_and_one_with_no_line(self):
+    def test_the_button_page_has_a_dead_button_a_late_one_and_two_with_no_line(self):
         self.assertEqual(b.BUTTON_PROBLEMS, ["dead: pressing it changed no words on the page",
-                                             "no line of CONTROLS covers <button> Extra"])
+                                             "late: console error: broken later",
+                                             "no line of CONTROLS covers <button> Extra",
+                                             "no line of CONTROLS covers <button> Shown later"])
         body, script = b.SELF_TEST_FILES["/buttons"][1], b.SELF_TEST_FILES["/buttons.js"]
-        self.assertEqual(body.count("<button"), 3)
+        self.assertEqual(body.count("<button"), 4)
         for _, first, target in b.SELF_TEST_CONTROLS:
             self.assertEqual(first, [])
             self.assertIn(f'id="{target[1:]}"', body)
         self.assertIn('getElementById("working").onclick', script[1])
+        self.assertIn('getElementById("late").onclick', script[1])
         self.assertNotIn("dead", script[1])
         self.assertEqual(script[0], b.JS)
 

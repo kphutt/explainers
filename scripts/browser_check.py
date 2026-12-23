@@ -40,6 +40,7 @@ from smoke import expected_headers, slugs  # noqa: E402
 
 LOAD_SECONDS = 30  # how long a page may take to finish loading, and the browser to answer
 PRESS_SECONDS = 3  # how long a page may take to show what a press changed
+LATE_SECONDS = 0.5  # how long to keep listening after that, for what the press set off for later
 
 # Page path to its controls: a name, the CSS selectors to press first, and the selector to press. The
 # first match is pressed; a slider is moved to HOURS. The last selector also says which controls the
@@ -69,7 +70,7 @@ CONTROLS: dict[str, list[tuple[str, list[str], str]]] = {
 
 # Runs in the page. Presses first, then target, and returns what went wrong, or "" if the words on the
 # page changed. Of several matches it takes the first one shown that is not already chosen.
-PRESS = """(async (first, target, hours, ms) => {
+PRESS = """(async (first, target, hours, ms, late) => {
   const wait = (n) => new Promise((done) => setTimeout(done, n));
   const press = (css) => {
     const el = [...document.querySelectorAll(css)].find((e) =>
@@ -95,7 +96,10 @@ PRESS = """(async (first, target, hours, ms) => {
   const wrong = press(target);
   if (wrong) return wrong;
   for (const end = Date.now() + ms; Date.now() < end; await wait(50))
-    if (document.body.innerText !== before) return "";
+    if (document.body.innerText !== before) {
+      await wait(late);
+      return "";
+    }
   return "pressing it changed no words on the page";
 })"""
 
@@ -121,12 +125,15 @@ SELF_TEST = {
     "/console-error": document('<script src="/console-error.js"></script>'),
     "/missing-file": document('<img src="/no-such-file.png" alt="">'),
 }
-# One more self-test page has a button that works, one that does nothing and one no line covers.
+# One more self-test page has a button that works, one that does nothing, one no line covers, and one
+# that works but a moment later reports an error and shows another button no line covers.
 BUTTONS = "/buttons"
-SELF_TEST_CONTROLS = [("working", [], "#working"), ("dead", [], "#dead")]
+SELF_TEST_CONTROLS = [("working", [], "#working"), ("dead", [], "#dead"), ("late", [], "#late")]
 BUTTON_PROBLEMS = [
     "dead: pressing it changed no words on the page",
+    "late: console error: broken later",
     "no line of CONTROLS covers <button> Extra",
+    "no line of CONTROLS covers <button> Shown later",
 ]
 BROKEN = {
     "/inline-style": "inline style",
@@ -137,9 +144,16 @@ BROKEN = {
 SELF_TEST_FILES = {
     "/favicon.ico": ("image/x-icon", ""),  # Chrome asks for it, and a 404 would fail every page
     BUTTONS: document('<p id="p">Text</p><button id="working">Working</button><button id="dead">Dead</button>'
-                      '<button>Extra</button><script src="/buttons.js"></script>'),
-    "/buttons.js": (JS, 'document.getElementById("working").onclick = () => '
-                        '{ document.getElementById("p").textContent = "New"; };'),
+                      '<button id="late">Late</button><button>Extra</button><script src="/buttons.js"></script>'),
+    "/buttons.js": (JS, """const change = () => { document.getElementById("p").textContent = "New"; };
+document.getElementById("working").onclick = change;
+document.getElementById("late").onclick = () => {
+  change();
+  setTimeout(() => {
+    document.body.appendChild(document.createElement("button")).textContent = "Shown later";
+    console.error("broken later");
+  }, 200);
+};"""),
     "/sound.js": (JS, 'document.getElementById("p").style.color = "red";'),
     "/html-string.js": (JS, 'document.getElementById("p").innerHTML = "<b>Text</b>";'),
     "/console-error.js": (JS, 'console.error("broken");'),
@@ -224,17 +238,19 @@ def run_in_page(ws: WebSocket, function: str, *args):
 
 
 def press_controls(ws: WebSocket, url: str, controls: list[tuple[str, list[str], str]]) -> list[str]:
-    """Press each control on its own fresh copy of the page, then look for controls with no line."""
-    problems = []
+    """Press each control on its own fresh copy of the page. Before and after, look for controls with no line."""
+    problems, loose = [], []
+    covered = [target for _, _, target in controls]
     for name, first, target in controls:
         found = open_page(ws, url, 0)
         if not found:
-            wrong = run_in_page(ws, PRESS, first, target, HOURS, PRESS_SECONDS * 1000)
+            wrong = run_in_page(ws, PRESS, first, target, HOURS, PRESS_SECONDS * 1000, LATE_SECONDS * 1000)
             found = ([wrong] if wrong else []) + problems_in(ws.events, url)
+            loose += run_in_page(ws, UNCOVERED, covered)
         problems += [f"{name}: {p}" for p in found]
     found = open_page(ws, url, 0)
-    covered = [target for _, _, target in controls]
-    return problems + found + [f"no line of CONTROLS covers {c}" for c in run_in_page(ws, UNCOVERED, covered)]
+    loose += run_in_page(ws, UNCOVERED, covered)
+    return problems + found + [f"no line of CONTROLS covers {c}" for c in dict.fromkeys(loose)]
 
 
 def self_test(ws: WebSocket, settle: float) -> list[str]:
