@@ -44,7 +44,6 @@ Next ID: EX-40
 
 | # | Item | Who | Description | Next step | Done when |
 |---|---|---|---|---|---|
-| EX-39 | Fix two small faults on backup-power | agent | On a 320 px wide phone three buttons' text runs over the edge: "Chores: auto" and "Chores: I tap" (about 93 px of text in 89 px, and still over at 340 px), and "2 weeks" by a hair. The ranking says "1 trips" for the battery, and the comparison with the standby can say "1 more trips" or "1 fewer trips". | Keep all three texts inside their buttons in `pages/backup-power/style.css`, and use the singular in the ranking line and the comparison line (`vsStandby`) of `pages/backup-power/app.js` | At 320, 340 and 375 px wide no button's text crosses its button's left or right edge, with chores on auto and on tap; the ranking says "1 trip" with 2 weeks picked, and the comparison says "1 more trip" for the battery with 1 day picked; all are measured in Chrome before and after, with the figures in the pull request |
 
 ## Needs definition
 
