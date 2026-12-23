@@ -93,7 +93,7 @@
     <div data-style="position: relative; isolation: isolate; overflow: hidden; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, calc((100% - 1100px) / 2)); padding-right: max(16px, calc((100% - 1100px) / 2)); display: flex; flex-direction: column; gap: 10px; background: {{sky}}; color: {{skyInk}}; transition: background 0.4s" class="z3">
       <p class="z4">The storm test · backup power</p>
       <h1 class="z5">Same storm, five houses. Who has to go outside?</h1>
-      <p class="z6">Two people in the Puget Sound area are choosing backup power, and only one of them drives. Each house tries one option in the same two-week winter storm. Watch who stays warm, and who has to go out in it. The household is invented for this example.</p>
+      <p class="z6">Each house tries one backup-power option in the same two-week winter storm. Watch who stays warm, and who has to go out in it.</p>
       <div class="orb" data-style="opacity: {{orbOp}}; background: {{orbBg}}; box-shadow: {{orbGlow}}"></div>
       <div class="rainbow" data-style="opacity: {{rainbowOp}}"></div>
       <div data-a-class="{{cloudCls}}" data-style="opacity: {{cloudOp}}"></div>
@@ -113,14 +113,14 @@
       </div>
       <input id="clock-range" type="range" min="0" max="336" step="1" data-a-value="{{t}}" data-on-input="setT" aria-label="Hours since the power went out">
       <div class="z15">
+        <button type="button" data-on-click="toggleAway" data-a-aria-pressed="{{awayPressed}}" data-a-class="{{awayCls}} z17" data-style="flex: none; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1.5px solid {{skyInk}}; background: {{awayBg}}; color: {{awayInk}}; font: inherit; font-size: 14px; font-weight: 800; white-space: nowrap; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 16l20-6-1-2-6 1.5L8 3H6l4 7-5 1.4L3 9H2l1 4z" fill="currentColor"></path><rect x="2" y="19" width="20" height="2" rx="1" fill="currentColor"></rect></svg>
+          <span><span data-t="awayLabel"></span></span>
+        </button>
         <template data-for="presets" data-as="p">
           <button type="button" data-on-click="p.pick" data-style="flex: none; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1.5px solid {{skyLine}}; background: {{p.bg}}; color: {{p.ink}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap" class="z16"><span data-t="p.label"></span></button>
         </template>
       </div>
-      <button type="button" data-on-click="toggleAway" data-a-aria-pressed="{{awayPressed}}" data-a-class="{{awayCls}} z17" data-style="width: 100%; min-height: 54px; padding: 10px 18px; border-radius: 12px; border: 1.5px solid {{skyInk}}; background: {{awayBg}}; color: {{awayInk}}; font: inherit; font-size: 17px; font-weight: 800; letter-spacing: 0.01em; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 16l20-6-1-2-6 1.5L8 3H6l4 7-5 1.4L3 9H2l1 4z" fill="currentColor"></path><rect x="2" y="19" width="20" height="2" rx="1" fill="currentColor"></rect></svg>
-        <span><span data-t="awayLabel"></span></span>
-      </button>
       <div class="z18">
         <p data-style="display: {{capDisp}}; margin: 0; font-size: 14px; line-height: 1.4; max-width: 70ch" class="z19"><span data-t="caption"></span></p>
         <div data-style="display: {{promptDisp}}; align-items: center; gap: 12px; height: 100%; padding: 6px 10px; box-sizing: border-box; border-radius: 12px; background: {{promptBg}}; border-left: 4px solid {{promptEdge}}; color: {{promptInk}}" class="z20">
@@ -128,7 +128,6 @@
           <button type="button" data-on-click="promptAct" data-style="display: {{promptBtnDisp}}; flex: none; min-height: 48px; padding: 10px 16px; border-radius: 12px; border: 0; background: {{promptBtnBg}}; color: {{promptBtnInk}}; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap" class="z22"><span data-t="promptBtn"></span></button>
         </div>
       </div>
-      <p class="z23">Each home shows its fridge, its power, what is happening, and trips outside so far (the driver and the other person).</p>
       <div role="list" aria-label="The street: one home per option" data-a-class="{{windCls}} z24">
         <template data-for="opts" data-as="o">
           <div role="listitem" data-a-aria-label="{{o.aria}}" class="iso z25" data-style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 46%); align-items: stretch; gap: 8px; padding: 2px 8px 2px 6px; border-radius: 12px; background: {{o.rowBg}}; border-left: 5px solid {{o.accent}}; box-shadow: {{o.rowRing}}; transition: background .2s, box-shadow .2s">
@@ -189,6 +188,7 @@
           </div>
         </template>
       </div>
+      <p class="z23">Two people in the Puget Sound area are choosing backup power, and only one of them drives. The household is invented for this example. Each home shows its fridge, its power, what is happening, and trips outside so far (the driver and the other person).</p>
       <div data-style="display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1.5px solid {{skyLine}}" class="z34">
         <p class="z35">Try in this storm</p>
         <div class="z36">

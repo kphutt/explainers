@@ -131,7 +131,7 @@ input[type=range]{width:100%;accent-color:#F3F5F8;height:44px;margin:0;touch-act
 .z14{min-height: 52px; padding: 8px 6px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700; line-height: 1.15; cursor: pointer; text-align: center; min-width: 0; white-space: nowrap; background: transparent}
 .z15{display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 2px}
 .z16{flex: none; min-height: 44px; padding: 8px 14px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap}
-.z17{width: 100%; min-height: 54px; padding: 10px 18px; border-radius: 12px; font: inherit; font-size: 17px; font-weight: 800; letter-spacing: 0.01em; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px}
+.z17{flex: none; min-height: 44px; padding: 8px 14px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 800; white-space: nowrap; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px}
 .z18{height: 92px; overflow: hidden}
 .z19{margin: 0; font-size: 14px; line-height: 1.4; max-width: 70ch}
 .z20{align-items: center; gap: 12px; height: 100%; padding: 6px 10px; box-sizing: border-box; border-radius: 12px}
@@ -207,3 +207,7 @@ input[type=range]{width:100%;accent-color:#F3F5F8;height:44px;margin:0;touch-act
 .z90{cursor: pointer; font-weight: 700; color: #13202E; min-height: 32px}
 .z91{margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px}
 .z92{max-width: 1200px; margin: 28px auto 0; padding: 0 20px; box-sizing: border-box; font-size: 12px; display: flex; flex-direction: column; gap: 6px; color: #5A6878}
+/* On a phone, the first home has to fit on the first screen; scripts/browser_check.py measures it. */
+@media (max-width:719px){.z4{display:none}.z18{height:80px}}
+/* Narrower still, the longest caption takes five lines. */
+@media (max-width:339px){.z18{height:98px}}
