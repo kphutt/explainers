@@ -12,7 +12,7 @@ Open work for explainers. Closed work is in [explainers-archive.md](explainers-a
 
 ## Overview
 
-**Goal:** every explainer works in a real browser when it ships and looks right when someone shares its link, and both of the site's older names lead to the new one.
+**Goal:** someone who doesn't program can play with any explainer here and leave with one idea they didn't have, and every number they see has a source.
 
 **Background:** three pages are live: the landing page and two explainers. The site and this repository took the name explainers on 2026-12-22 (`docs/decisions/0005-rename-to-explainers.md`). Terms such as the deploy identity and the review tooling are defined in [explainers-notes.md](explainers-notes.md).
 
@@ -22,7 +22,7 @@ Next ID: EX-40
 
 - EX-15: Say yes to pointing this repository's homepage link on GitHub at `https://explainers.kphutt.com`. Recommended: yes, because it still shows the second name, which only redirects.
 - EX-27: Look at the share picture drawn for super-element, which you have outside this repository, and say whether it can go live. Recommended: yes.
-- EX-30: Which explainer comes next: draft 1, draft 3, EX-34 or none? You have the drafts, and they are not in this public file. Recommended: draft 1, because its data is public, one slider can carry it, and neither live page covers its field. That a slider teaches more than a table is a guess.
+- EX-30: Which explainer comes next: draft 1, draft 3, EX-34 or none? You have the drafts, and they are not in this public file. Recommended: draft 1, first as a private mock-up that fresh readers try, and dropped if they can't say what it taught them. Its plan changed on 2026-12-23, after its first data failed our own check. Say too whether a page may go live before its post on kphutt.com. Recommended: yes, so a finished page never waits for one.
 - EX-36: Say whether the wall comes first on super-element, which reverses the order you approved on 2026-12-22. Recommended: yes, because the part a visitor can play with starts almost four phone screens down.
 
 ## In progress
@@ -49,9 +49,8 @@ Next ID: EX-40
 
 | # | Item | Who | Description | Next step | Done when |
 |---|---|---|---|---|---|
-| EX-30 | Pick the next explainer | maintainer | The choice is draft 1, draft 3, EX-34 or none; draft 2 became EX-28. The maintainer has the drafts outside this repository, and nothing is built until one is picked. | Missing: the maintainer's pick of draft 1, draft 3, EX-34 or none | a merged change to `ROADMAP.md` § Roadmap that names the pick, or says none for now |
+| EX-30 | Pick the next explainer | maintainer | The choice is draft 1, draft 3, EX-34 or none; draft 2 became EX-28. The maintainer has the drafts outside this repository, and nothing is built until one is picked. | Missing: the maintainer's pick of draft 1, draft 3, EX-34 or none, and whether a page may go live before its post | a merged change to `ROADMAP.md` § Roadmap that names the pick, or says none for now, and says whether a page waits for its post |
 | EX-34 | An explainer that tests this site's own policy | agent | A new page whose own script tries six things this site's policy forbids and shows the browser's own report for each, plus one thing the policy does not stop, such as a link that carries data in its address. Neither live page shows a security subject; pages like it exist elsewhere, and that readers want this one is a guess. | Missing: EX-30's pick; if it is this page, list for each button the directive Chrome reports, and say in the pull request that the browser check will now expect those errors | `scripts/browser_check.py` presses each button and passes only on its listed directive or Trusted Types error, fails on a copy served with `connect-src` loosened, and still fails any console error not on the list |
-| EX-29 | A link that reopens your backup-power setup | agent | A visitor who picks a backup, a length and a household cannot send that setup to a friend. That anyone wants to is a guess: the pages count no visits. | Missing: evidence of demand; the cheapest is what two real readers say, which an agent cannot collect alone, and the row is dropped if neither wanted to send their setup | Loading `/backup-power/` with a setup in the address fragment shows that setup, and a malformed fragment shows the default one |
 
 ## On hold
 
