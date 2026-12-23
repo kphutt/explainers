@@ -174,11 +174,13 @@ class Component extends DCLogic {
     var calm = false; try { calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (err) {}
     if (!self._started) { self._started = true; if (!calm) setTimeout(function () { if (!self._timer) startPlay(); }, 700); }
     var BATT_H = 8.16, TANK_H = 16, GPH = 5.1 / 16;
+    // Days with one decimal, rounded down everywhere, so two counts of one long stretch that are minutes apart
+    // (a home's total time dark, and its time since the power last went off) do not read as different days.
+    function days(h) { return Math.floor(h / 24 * 10 + 1e-6) / 10 + " days"; }
     function dur(h) {
       if (h < 1) return Math.max(5, Math.round(h * 60 / 5) * 5) + " minutes";
       if (h < 48) return Math.round(h) + (Math.round(h) === 1 ? " hour" : " hours");
-      var d = Math.round(h / 24 * 10) / 10;
-      return d + " days";
+      return days(h);
     }
     var tot = 18 + t, day = Math.floor(tot / 24), hr = tot % 24;
     var mins = Math.round((hr % 1) * 60); if (mins === 60) mins = 0;
@@ -625,6 +627,13 @@ class Component extends DCLogic {
       return { label: p[0], bg: on ? "#F3F5F8" : "transparent", ink: on ? "#13202E" : skyInk, pick: function () { stopPlay(); jumpTo(p[1], { playing: false }); } };
     });
 
+    // The ending: at the last hour, every home's trips and time dark, fewest trips first. The same trips and
+    // dark spells as the street above and the ranking below.
+    var tally = t < 336 ? [] : [{ rows: defs.map(function (d) {
+      var darkH = darkRuns(sims[d.k].plan.dark, t).reduce(function (sum, x) { return sum + x[1] - x[0]; }, 0);
+      return { short: d.short, accent: d.accent, trips: sims[d.k].trips, darkH: darkH, dark: darkH < 0.05 ? "never" : hrs(darkH) };
+    }).sort(function (a, b) { return a.trips - b.trips || a.darkH - b.darkH; }) }];
+
     // ---- Sandbox: pick a setup, an outage length and who is home; get the totals instantly ----
     var SB = st.sb || { k: "gas", T: 168, home: "home" };
     var HOME_OPTS = { home: [1e9, 1e9, "Home"], start: [0, 1e9, "Away"], mid: [24, 96, "Away days 2\u20134"] };
@@ -646,7 +655,7 @@ class Component extends DCLogic {
       var spoil = merged.filter(function (x) { return x[1] - x[0] >= 4; }).length;
       return { spoil: spoil, d: d, chores: ch, n: ch.length, other: other, driver: driver, hard: hard, runs: runs, gal: Math.round(gh * GPH), darkH: darkH, longest: longest, dark: merged };
     }
-    function hrs(h) { return h < 1 ? (h < 0.05 ? "none" : "under 1 h") : (h < 48 ? Math.round(h) + " h" : (Math.round(h / 24 * 10) / 10) + " days"); }
+    function hrs(h) { return h < 1 ? (h < 0.05 ? "none" : "under 1 h") : (h < 48 ? Math.round(h) + " h" : days(h)); }
     var R = runSandbox(SB.k, SB.T, SB.home), RS = runSandbox("ngs", SB.T, SB.home);
     var lenLabel = { 24: "1 day", 72: "3 days", 168: "1 week", 336: "2 weeks" }[SB.T];
     var SHORT = { gas: "Gasoline", batt: "Battery", combo: "Battery + gas", ngp: "Nat-gas portable", ngs: "Nat-gas standby" };
@@ -721,6 +730,7 @@ class Component extends DCLogic {
     return {
       t: t, clock: clock, outFor: t === 0 ? "The power just went out" : "Power out " + dur(t),
       weather: weather, windCls: windCls, rainCls: rainCls, rainOp: rainOp, groundFill: groundFill, boltX: boltX, rainSkew: rainSkew, debrisCls: debrisCls, fogOp: fogOp, rainbowOp: rainbowOp, orbOp: orbOp, orbBg: orbBg, orbGlow: orbGlow, puddleOp: puddleOp, snowCover: snowCover, snowH: snowH.toFixed(1), snowY: (56 - snowH).toFixed(1), iceOp: iceOp, cloudCls: cloudCls, cloudOp: cloudOp, flashCls: flashCls, flashCls2: flashCls2,
+      tally: tally, capCls: tally.length && !pending.length && !holdInfo ? "over" : "",  // the tally takes the caption's place
       capDisp: (pending.length || holdInfo) ? "none" : "block", promptDisp: (pending.length || holdInfo) ? "flex" : "none",
       promptBg: pending.length ? "#FF8A3D" : "rgba(243,245,248,0.12)",
       promptInk: pending.length ? "#13202E" : "#F3F5F8",
