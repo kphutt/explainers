@@ -285,6 +285,12 @@ figcaption {
   cursor: pointer;
 }
 
+/* A swaying row is its own layer, so lift the rows with buttons above the plain rows below them. */
+.w-row:has(.w-pick) {
+  position: relative;
+  z-index: 1;
+}
+
 .w-pick::after {
   content: "";
   position: absolute;

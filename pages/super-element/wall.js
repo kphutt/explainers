@@ -148,13 +148,14 @@
     }
     if (choices.every(function (c) { return c.tried; })) {
       var worst = choices.reduce(function (a, b) { return b.top > a.top ? b : a; });
-      ask.textContent = "All six tried. The " + worst.where.toLowerCase() + " panel at " + floors(worst) + " matters most.";
+      var answer = "All six tried. The " + worst.where.toLowerCase() + " panel at " + floors(worst) + " matters most.";
+      if (ask.textContent !== answer) ask.textContent = answer; // so a screen reader says it once
     }
     sway();
   }
 
   function explain() {
-    note.textContent = (still.matches ? "Both walls are shown at their farthest lean" : "Both walls move at real speed") +
+    note.textContent = (still.matches ? "Both walls stand still, and lean their farthest once a panel is out" : "Both walls move at real speed") +
       ", with the sway drawn " + LARGER + " times larger than life. How far they go and how long a sway takes are the " +
       "thesis’s numbers. The shape of the lean" + (still.matches ? " is" : " and the way the shaking fades are") + " a sketch.";
   }
