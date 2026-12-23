@@ -57,9 +57,10 @@ class Merges(unittest.TestCase):
 
 
 class Main(unittest.TestCase):
-    def run_main(self, found, *argv):
+    def run_main(self, found, *argv, shallow="false\n"):
         out = io.StringIO()
-        with mock.patch.object(p, "merges", return_value=found) as self.asked, contextlib.redirect_stdout(out), \
+        with mock.patch.object(p, "merges", return_value=found) as self.asked, \
+                mock.patch.object(p, "git", return_value=shallow) as self.git, contextlib.redirect_stdout(out), \
                 mock.patch.object(sys, "argv", ["page_share.py", *argv]):
             return p.main(), out.getvalue()
 
@@ -77,10 +78,10 @@ class Main(unittest.TestCase):
         self.assertEqual((code, out), (1, "Only 19 changes to count, and the number needs 20.\n"))
 
     def test_a_shallow_clone_fails_whatever_it_counts(self):
-        with mock.patch.object(p, "git", return_value="true\n") as git:
-            self.assertEqual(self.run_main([PAGE] * 20), (1, "This clone is shallow, and git lists its oldest commit "
-                                                          "as adding every file. Run: git fetch --unshallow\n"))
-        git.assert_called_once_with("rev-parse", "--is-shallow-repository")
+        self.assertEqual(self.run_main([PAGE] * 20, shallow="true\n"),
+                         (1, "This clone is shallow, and git lists its oldest commit as adding every file. "
+                             "Run: git fetch --unshallow\n"))
+        self.git.assert_called_once_with("rev-parse", "--is-shallow-repository")
 
     def test_it_counts_from_origin_main_unless_told(self):
         self.run_main([PAGE] * 20)
