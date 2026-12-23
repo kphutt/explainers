@@ -99,12 +99,13 @@ class Settings(unittest.TestCase):
     def test_the_real_config_without_its_redirects_passes_with_none_listed(self):
         self.assertEqual(self.problems(), [])
 
-    def test_the_old_name_redirects_to_the_new_one(self):
+    def test_both_old_names_redirect_straight_to_the_new_one(self):
         self.assertEqual(ce.ORIGIN, "https://explainers.kphutt.com")
-        self.assertEqual(list(ce.REDIRECTS), [("explorables.kphutt.com", "https://explainers.kphutt.com")])
+        old = ["explorables.kphutt.com", "explainables.kphutt.com"]
+        self.assertEqual(list(ce.REDIRECTS), [(host, "https://explainers.kphutt.com") for host in old])
         self.assertEqual(self.real["advanced"]["redirects"], [{
-            "host": "explorables.kphutt.com", "source": "/{**}",
-            "destination": "https://explainers.kphutt.com/$1", "kind": 301}])
+            "host": host, "source": "/{**}",
+            "destination": "https://explainers.kphutt.com/$1", "kind": 301} for host in old])
 
     def test_every_feature_on_fails(self):
         self.assertEqual(set(ON), set(rules.SERVER_FEATURES_OFF), "ON must cover every feature the gate turns off")
