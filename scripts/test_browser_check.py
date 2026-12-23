@@ -325,10 +325,10 @@ class CheckFit(unittest.TestCase):
         found, calls = self.check(loaded=["shut"], over=["One"])
         self.assertEqual((found, [name for name, _ in calls][1:]), (["shut"], ["open", "Emulation.clearDeviceMetricsOverride"]))
 
-    def test_every_explainer_is_measured_at_both_widths_and_the_chores_button_both_ways(self):
+    def test_every_explainer_is_measured_at_both_widths_and_after_each_press_that_changes_a_button(self):
         # Dropping a page, a width or the press is a decision.
         self.assertEqual(b.NARROW, [(320, 667), (340, 667)])
-        self.assertEqual(b.FITS, {"/backup-power/": ['[data-on-click="toggleAuto"]'], "/super-element/": []})
+        self.assertEqual(b.FITS, {"/backup-power/": ['[data-on-click="toggleAuto"]'], "/super-element/": [".w-pick:not(.is-tried)"] * 6})
         self.assertEqual({path.strip("/") for path in b.FITS}, set(b.slugs()))
         self.assertTrue(b.FIT.startswith("(async (presses) => {\n") and b.FIT.endswith("  return [...new Set(found)];\n})"))
 

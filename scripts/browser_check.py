@@ -138,7 +138,7 @@ LOOK = """((parts) => parts.flatMap(([name, css, least]) => {
 
 # Page path to the buttons to press, one after another, while every button's text must stay inside it.
 NARROW = [(320, 667), (340, 667)]
-FITS: dict[str, list[str]] = {"/backup-power/": [CHORES], "/super-element/": []}
+FITS: dict[str, list[str]] = {"/backup-power/": [CHORES], "/super-element/": [".w-pick:not(.is-tried)"] * 6}
 
 # Runs in the page. Returns each button whose text crosses its left or right edge, now or after a press.
 FIT = """(async (presses) => {
