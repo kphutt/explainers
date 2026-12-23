@@ -229,3 +229,130 @@ figcaption {
   font-size: 0.875rem;
   color: var(--muted);
 }
+
+/* Take out a panel. --foot is how many pixels a foot of wall gets, set by wall.js. */
+.w-stage {
+  --foot: 2.8px;
+  margin-top: 20px;
+}
+
+.w-ask {
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.w-walls {
+  display: flex;
+  justify-content: space-around;
+}
+
+.w-row {
+  display: flex;
+  height: calc(10 * var(--foot));
+}
+
+.w-cell {
+  box-sizing: border-box;
+  width: calc(12 * var(--foot));
+  height: 100%;
+  border: 1px solid var(--mesh);
+  background: var(--panel);
+}
+
+.w-ground {
+  height: 3px;
+  margin: 0 -14px;
+  background: var(--ink);
+}
+
+.w-name {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* The panels you can pull out. The invisible edge above and below makes them easier to tap. */
+.w-pick {
+  position: relative;
+  padding: 0;
+  border: 2px solid var(--node);
+  border-radius: 0;
+  color: var(--ink);
+  font: 700 clamp(11px, calc(3.8 * var(--foot)), 13px)/1 "Space Grotesk", Inter, sans-serif;
+  cursor: pointer;
+}
+
+.w-pick::after {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
+}
+
+.w-pick:hover {
+  background: var(--paper);
+}
+
+.w-pick:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.w-pick.is-tried {
+  border-color: var(--ink);
+}
+
+.w-pick.is-out {
+  border: 2px dashed var(--node);
+  background: transparent;
+}
+
+.w-said {
+  min-height: 5em;
+  margin-top: 20px;
+}
+
+.w-note {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.w-numbers {
+  margin-top: 20px;
+}
+
+.w-numbers summary {
+  color: var(--link);
+  cursor: pointer;
+}
+
+.w-numbers summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.w-numbers table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.w-numbers caption {
+  margin-bottom: 12px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.w-numbers th,
+.w-numbers td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: bottom;
+}
