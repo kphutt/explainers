@@ -28,6 +28,11 @@
     if (parent) parent.appendChild(el);
     return el;
   }
+  // A screen reader says the whole line whenever it changes.
+  function readAloud(el) {
+    el.setAttribute("aria-live", "polite");
+    el.setAttribute("aria-atomic", "true");
+  }
   function more(ratio) { return Math.round((ratio - 1) * 100); }
 
   // One wall: a column of storeys, ground first in the arrays and top first on screen.
@@ -45,13 +50,13 @@
   }
 
   var ask = make("p", "w-ask", stage, "Which panel matters most? Tap a marked one to pull it out.");
-  ask.id = "wall-ask";
+  readAloud(ask);
   var walls = make("div", "w-walls", stage);
   walls.setAttribute("role", "group");
-  walls.setAttribute("aria-labelledby", "wall-ask");
+  walls.setAttribute("aria-label", "The wall");
   var left = buildWall("Whole wall"), right = buildWall("Your wall");
   var said = make("p", "w-said", stage);
-  said.setAttribute("aria-live", "polite");
+  readAloud(said);
   var note = make("p", "w-note", stage);
 
   choices.forEach(function (choice) {
