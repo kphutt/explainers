@@ -67,7 +67,7 @@ class Main(unittest.TestCase):
             ["scripts/build.py"],
             ["scripts/check.py", "public"],
             ["scripts/check_workflows.py"],
-            ["scripts/check_backlog.py", "explorables", "EX"],
+            ["scripts/check_backlog.py", "explainers", "EX"],
             ["-m", "unittest", "discover", "-s", "scripts", "-p", "test_*.py"],
         ])
         self.assertTrue(all(cmd[0] == sys.executable for cmd, _ in ran))

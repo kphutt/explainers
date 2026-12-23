@@ -7,7 +7,7 @@ It adds no checks of its own: it runs the commands of the `ci` job in
     python3 scripts/build.py
     python3 scripts/check.py public
     python3 scripts/check_workflows.py
-    python3 scripts/check_backlog.py explorables EX
+    python3 scripts/check_backlog.py explainers EX
     python3 -m unittest discover -s scripts -p "test_*.py"
 
 The pre-push hook (.pre-commit-config.yaml) runs it with --quick, which leaves out the last
@@ -54,7 +54,7 @@ def main() -> int:
     run([py, "scripts/build.py"], "build failed")
     run([py, "scripts/check.py", "public"], "build check failed")
     run([py, "scripts/check_workflows.py"], "workflow check failed")
-    run([py, "scripts/check_backlog.py", "explorables", "EX"], "backlog check failed")
+    run([py, "scripts/check_backlog.py", "explainers", "EX"], "backlog check failed")
     if args == ["--quick"]:
         print("\nquick local gate passed -- the CI ci job also runs the unit tests, a smoke test and a browser check")
         return 0
