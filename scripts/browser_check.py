@@ -23,6 +23,9 @@ there are whole and on screen before any scrolling.
 And it runs each page in ENDINGS to the last hour of its clock on that phone, and fails unless the
 closing table is there, whole, in order and in step with the homes on the page, and only then.
 
+And it opens each page in FITS on the narrowest phones, and fails if a button's text crosses its left or
+right edge, before or after the presses listed there.
+
 First it checks itself: it serves small pages of its own, with the headers from server/sws.toml,
 and stops unless the broken ones fail and the sound one passes. So a browser that stopped
 reporting problems fails the run rather than passing every page.
@@ -87,6 +90,14 @@ ANSWERS: dict[str, tuple[str, list[str]]] = {
         "Middle panel out, floors 2 to 3. The top moves 3% farther, and each sway takes 2% longer.",
         "Outside panel out, floors 2 to 3. The top moves 58% farther, and each sway takes 47% longer.",
     ]),
+    # The battery, then each length. One trip is "1 trip", never "1 trips".
+    "/backup-power/": (".sbrow .g2 .sbchip:nth-child(3), .sbrow .g4 .sbchip", [
+        "1 week, at home: 1 trip outside",
+        "Compared with the standby: 1 more trip outside, ",
+        "Compared with the standby: 1 fewer trip, ",
+        "Compared with the standby: 5 fewer trips, ",
+        "Battery (13.6 days dark, 1 trip)",
+    ]),
 }
 
 # Runs in the page. Presses each button that matches, and returns each answer that did not come up.
@@ -124,6 +135,29 @@ LOOK = """((parts) => parts.flatMap(([name, css, least]) => {
     return [`${name} runs from ${Math.round(top)} to ${Math.round(bottom)} px, off a screen ${screen} px tall`];
   return [];
 }))"""
+
+# Page path to the buttons to press, one after another, while every button's text must stay inside it.
+NARROW = [(320, 667), (340, 667)]
+FITS: dict[str, list[str]] = {"/backup-power/": [CHORES], "/super-element/": []}
+
+# Runs in the page. Returns each button whose text crosses its left or right edge, now or after a press.
+FIT = """(async (presses) => {
+  for (const el of document.querySelectorAll("body *"))
+    if (getComputedStyle(el).contentVisibility === "auto") el.style.contentVisibility = "visible";
+  const over = () => [...document.querySelectorAll("button")].filter((b) => {
+    const words = document.createRange();
+    words.selectNodeContents(b);
+    const text = words.getBoundingClientRect(), edge = b.getBoundingClientRect();
+    return text.width && (text.left < edge.left || text.right > edge.right);
+  }).map((b) => b.textContent.trim());
+  const found = over();
+  for (const css of presses) {
+    document.querySelector(css).click();
+    await new Promise((done) => setTimeout(done, 100));
+    found.push(...over());
+  }
+  return [...new Set(found)];
+})"""
 
 # Page path to its closing table: the clock slider, the table, the homes it sums up, and in each home its
 # name, its trips, a line whose numbers add up to the table's, and its state. A state that says for how many
@@ -264,6 +298,13 @@ ENDING_PROBLEMS = {
     ],
     "/ending-missing": ["no table shows at the last hour"],
 }
+# And one, opened on a narrow phone, with a button that holds its text, one that does not, and one that
+# stops holding it once pressed.
+NARROW_PAGE = "/narrow"
+NARROW_PROBLEMS = [
+    "at 320 px wide, the text of \"Too long\" crosses its button's edge",
+    "at 320 px wide, the text of \"Too long now\" crosses its button's edge",
+]
 BROKEN = {
     "/inline-style": "inline style",
     "/html-string": "TrustedHTML",
@@ -304,6 +345,11 @@ document.getElementById("late").onclick = () => {
                          '<p id="shown">Text</p><p id="low">Text</p><p id="squashed">Text</p>'),
     "/phone.css": ("text/css; charset=utf-8", "p { position: absolute; margin: 0; top: 0; width: 600px; height: 100px; }"
                                               "#low { top: 600px; } #squashed { height: 10px; }"),
+    NARROW_PAGE: document('<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/narrow.css">'
+                          '<button>Ok</button><button>Too long</button><button id="grow">Go</button>'
+                          '<script src="/narrow.js"></script>'),
+    "/narrow.css": ("text/css; charset=utf-8", "button { width: 40px; padding: 0; white-space: nowrap; }"),
+    "/narrow.js": (JS, 'document.getElementById("grow").onclick = (e) => { e.target.textContent = "Too long now"; };'),
     "/sound.js": (JS, 'document.getElementById("p").style.color = "red";'),
     "/html-string.js": (JS, 'document.getElementById("p").innerHTML = "<b>Text</b>";'),
     "/console-error.js": (JS, 'console.error("broken");'),
@@ -409,9 +455,9 @@ def check_answers(ws: WebSocket, url: str, css: str, said: list[str]) -> list[st
 
 
 @contextlib.contextmanager
-def phone(ws: WebSocket):
-    """Give the page the size of a small phone, and take it back after."""
-    width, height = PHONE
+def phone(ws: WebSocket, size: tuple[int, int] = PHONE):
+    """Give the page the size of a phone, a small one unless told, and take it back after."""
+    width, height = size
     ws.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=2, mobile=True)
     try:
         yield
@@ -431,6 +477,13 @@ def check_ending(ws: WebSocket, url: str, ending: tuple[str, str, str, str, str,
         return open_page(ws, url, 0) or run_in_page(ws, END, *ending) + problems_in(ws.events, url)
 
 
+def check_fit(ws: WebSocket, url: str, presses: list[str], size: tuple[int, int]) -> list[str]:
+    """Open url on a phone of that size, and return each button whose text crosses its edge."""
+    with phone(ws, size):
+        return open_page(ws, url, 0) or [f'at {size[0]} px wide, the text of "{said}" crosses its button\'s edge'
+                                         for said in run_in_page(ws, FIT, presses)] + problems_in(ws.events, url)
+
+
 def self_test(ws: WebSocket, settle: float) -> list[str]:
     """Problems with the check itself: a broken page that passed, or the sound one that failed."""
     wrong = []
@@ -445,6 +498,9 @@ def self_test(ws: WebSocket, settle: float) -> list[str]:
         found = look_on_phone(ws, base + PHONE_PAGE, SELF_TEST_PARTS, settle)
         if found != PHONE_PROBLEMS:
             wrong.append(f"self-test page {PHONE_PAGE} should report {PHONE_PROBLEMS}, and reported {found}")
+        found = check_fit(ws, base + NARROW_PAGE, ["#grow"], NARROW[0])
+        if found != NARROW_PROBLEMS:
+            wrong.append(f"self-test page {NARROW_PAGE} should report {NARROW_PROBLEMS}, and reported {found}")
         for path, problems in ENDING_PROBLEMS.items():
             found = check_ending(ws, base + path, SELF_TEST_ENDING)
             if found != problems:
@@ -488,6 +544,9 @@ def main() -> int:
         if not failures:
             failures = [f"{path} at the end: {p}" for path, ending in ENDINGS.items()
                         for p in check_ending(ws, base + path, ending)]
+        if not failures:
+            failures = [f"{path}: {p}" for path, presses in FITS.items() for size in NARROW
+                        for p in check_fit(ws, base + path, presses, size)]
     if failures:
         print(f"Browser check FAILED against {base} ({len(failures)} problem(s)):")
         for failure in failures:
@@ -499,6 +558,7 @@ def main() -> int:
     print(f"{sum(len(said) for _, said in ANSWERS.values())} buttons brought up the exact answer they must.")
     print(f"At {PHONE[0]} by {PHONE[1]}, the first screen of {', '.join(FIRST_SCREEN)} shows what it must.")
     print(f"The clock of {', '.join(ENDINGS)} ends on its table, in step with the homes.")
+    print(f"At {' and '.join(str(w) for w, _ in NARROW)} px wide, every button of {', '.join(FITS)} holds its text.")
     return 0
 
 

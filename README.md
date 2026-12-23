@@ -43,7 +43,8 @@ python scripts/local_verify.py                              # build, checks and 
    browser console open. The server's headers make the browser block anything the check
    script misses. CI opens the page too, and presses each control listed in `CONTROLS` in
    `scripts/browser_check.py`. A new button, field or list needs a line there. If the page's first screen
-   must show something on a phone, name it in `FIRST_SCREEN` in the same file.
+   must show something on a phone, name it in `FIRST_SCREEN` in the same file. Every page needs a line
+   in `FITS` there, so CI checks that its buttons hold their text on the narrowest phones.
 
 The rules:
 

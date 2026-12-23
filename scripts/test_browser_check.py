@@ -228,6 +228,15 @@ class CheckAnswers(unittest.TestCase):
         self.ran.assert_not_called()
 
 
+class Answers(unittest.TestCase):
+    def test_the_power_page_says_1_trip_for_the_battery_and_counts_the_rest(self):
+        # The button for Battery, then one for each length.
+        self.assertEqual(b.ANSWERS["/backup-power/"], (".sbrow .g2 .sbchip:nth-child(3), .sbrow .g4 .sbchip", [
+            "1 week, at home: 1 trip outside", "Compared with the standby: 1 more trip outside, ",
+            "Compared with the standby: 1 fewer trip, ", "Compared with the standby: 5 fewer trips, ",
+            "Battery (13.6 days dark, 1 trip)"]))
+
+
 class LookOnPhone(unittest.TestCase):
     PARTS = [("one", "#a", 5)]
 
@@ -292,13 +301,47 @@ class CheckEnding(unittest.TestCase):
             '[data-t="o.now"]')})
 
 
+class CheckFit(unittest.TestCase):
+    def check(self, loaded=(), over=(), events=()):
+        ws, calls = mock.Mock(events=[answered(), *events]), []
+        ws.call.side_effect = lambda method, **params: calls.append((method, params))
+        with mock.patch.object(b, "open_page", side_effect=lambda *a: calls.append(("open", a[1:])) or list(loaded)), \
+                mock.patch.object(b, "run_in_page", side_effect=lambda ws, *a: calls.append(("fit", a)) or list(over)):
+            return b.check_fit(ws, URL, ["#a"], (300, 600)), calls
+
+    def test_it_measures_a_fresh_page_at_the_size_it_is_given(self):
+        found, calls = self.check()
+        self.assertEqual(found, [])
+        self.assertEqual(calls, [
+            ("Emulation.setDeviceMetricsOverride", {"width": 300, "height": 600, "deviceScaleFactor": 2, "mobile": True}),
+            ("open", (URL, 0)), ("fit", (b.FIT, ["#a"])), ("Emulation.clearDeviceMetricsOverride", {})])
+
+    def test_each_button_over_its_edge_and_an_error_on_the_way_count(self):
+        self.assertEqual(self.check(over=["One", "Two"], events=[log("bad")])[0], [
+            'at 300 px wide, the text of "One" crosses its button\'s edge',
+            'at 300 px wide, the text of "Two" crosses its button\'s edge', "browser error: bad"])
+
+    def test_a_page_that_does_not_open_is_not_measured(self):
+        found, calls = self.check(loaded=["shut"], over=["One"])
+        self.assertEqual((found, [name for name, _ in calls][1:]), (["shut"], ["open", "Emulation.clearDeviceMetricsOverride"]))
+
+    def test_every_explainer_is_measured_at_both_widths_and_the_chores_button_both_ways(self):
+        # Dropping a page, a width or the press is a decision.
+        self.assertEqual(b.NARROW, [(320, 667), (340, 667)])
+        self.assertEqual(b.FITS, {"/backup-power/": ['[data-on-click="toggleAuto"]'], "/super-element/": []})
+        self.assertEqual({path.strip("/") for path in b.FITS}, set(b.slugs()))
+        self.assertTrue(b.FIT.startswith("(async (presses) => {\n") and b.FIT.endswith("  return [...new Set(found)];\n})"))
+
+
 class SelfTest(unittest.TestCase):
-    def run_with(self, answers, pressed=b.BUTTON_PROBLEMS, said=b.ANSWER_PROBLEMS, seen=b.PHONE_PROBLEMS, ended=None):
+    def run_with(self, answers, pressed=b.BUTTON_PROBLEMS, said=b.ANSWER_PROBLEMS, seen=b.PHONE_PROBLEMS, ended=None,
+                 over=b.NARROW_PROBLEMS):
         """self_test() with open_page() answering each path from answers."""
         with mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: answers["/" + url.rsplit("/", 1)[1]]) as opened, \
                 mock.patch.object(b, "check_answers", side_effect=[said[:1], said[1:]]) as checking, \
                 mock.patch.object(b, "look_on_phone", return_value=list(seen)) as looking, \
                 mock.patch.object(b, "check_ending", side_effect=list((ended or b.ENDING_PROBLEMS).values())) as ending, \
+                mock.patch.object(b, "check_fit", return_value=list(over)) as fitting, \
                 mock.patch.object(b, "press_controls", return_value=pressed) as pressing:
             wrong = b.self_test(mock.Mock(), 1)
         self.assertEqual(opened.call_count, len(b.SELF_TEST))
@@ -308,6 +351,8 @@ class SelfTest(unittest.TestCase):
                          [(pressing.call_args.args[1], *asked) for asked in b.SELF_TEST_ANSWERS])
         self.assertTrue(looking.call_args.args[1].endswith("/phone"))
         self.assertEqual(looking.call_args.args[2:], (b.SELF_TEST_PARTS, 1))
+        self.assertTrue(fitting.call_args.args[1].endswith("/narrow"))
+        self.assertEqual(fitting.call_args.args[2:], (["#grow"], (320, 667)))
         self.assertEqual([(c.args[1].rsplit("/", 1)[1], c.args[2]) for c in ending.call_args_list],
                          [(path[1:], b.SELF_TEST_ENDING) for path in b.ENDING_PROBLEMS])
         return wrong
@@ -341,6 +386,22 @@ class SelfTest(unittest.TestCase):
     def test_a_phone_page_that_reports_anything_else_is_wrong(self):
         self.assertEqual(self.run_with(self.good(), seen=["odd"]),
                          [f"self-test page /phone should report {b.PHONE_PROBLEMS}, and reported ['odd']"])
+
+    def test_a_narrow_page_that_reports_anything_else_is_wrong(self):
+        self.assertEqual(self.run_with(self.good(), over=["odd"]),
+                         [f"self-test page /narrow should report {b.NARROW_PROBLEMS}, and reported ['odd']"])
+
+    def test_the_narrow_page_has_a_button_that_fits_one_that_does_not_and_one_that_stops_fitting(self):
+        self.assertEqual(b.NARROW_PROBLEMS, [f'at 320 px wide, the text of "{said}" crosses its button\'s edge'
+                                             for said in ("Too long", "Too long now")])
+        self.assertTrue(b.SELF_TEST_FILES["/narrow"][1].endswith(
+            '<body><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/narrow.css">'
+            '<button>Ok</button><button>Too long</button><button id="grow">Go</button>'
+            '<script src="/narrow.js"></script></body></html>'))
+        self.assertEqual(b.SELF_TEST_FILES["/narrow.css"], (
+            "text/css; charset=utf-8", "button { width: 40px; padding: 0; white-space: nowrap; }"))
+        self.assertEqual(b.SELF_TEST_FILES["/narrow.js"], (
+            b.JS, 'document.getElementById("grow").onclick = (e) => { e.target.textContent = "Too long now"; };'))
 
     def test_an_ending_that_reports_anything_else_is_wrong(self):
         for path, problems in b.ENDING_PROBLEMS.items():
@@ -409,7 +470,7 @@ class SelfTest(unittest.TestCase):
             return []
         with mock.patch.object(b, "open_page", side_effect=fetch), mock.patch.object(b, "press_controls"), \
                 mock.patch.object(b, "check_answers", return_value=[]), mock.patch.object(b, "look_on_phone"), \
-                mock.patch.object(b, "check_ending"):
+                mock.patch.object(b, "check_ending"), mock.patch.object(b, "check_fit"):
             b.self_test(mock.Mock(), 1)
         self.assertEqual(set(seen.values()), {b.expected_headers()["Content-Security-Policy"]})
 
@@ -436,7 +497,7 @@ class CommandLine(unittest.TestCase):
 
 
 class Main(unittest.TestCase):
-    def run_main(self, argv, wrong=(), pages=None, presses=None, answers=(), phone=(), ended=()):
+    def run_main(self, argv, wrong=(), pages=None, presses=None, answers=(), phone=(), ended=(), over=()):
         ws, out = mock.Mock(), io.StringIO()
 
         @contextlib.contextmanager
@@ -454,6 +515,8 @@ class Main(unittest.TestCase):
                 mock.patch.object(b, "look_on_phone", return_value=list(phone)) as looked, \
                 mock.patch.object(b, "ENDINGS", {"/one/": "its table", "/two/": "its ending"}), \
                 mock.patch.object(b, "check_ending", return_value=list(ended)) as ending, \
+                mock.patch.object(b, "FITS", {"/one/": [], "/two/": ["#a"]}), \
+                mock.patch.object(b, "check_fit", return_value=list(over)) as fitted, \
                 mock.patch.object(b, "self_test", return_value=list(wrong)) as self_test, \
                 mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: (pages or {}).get(url, [])) as opened, \
                 contextlib.redirect_stdout(out):
@@ -461,6 +524,7 @@ class Main(unittest.TestCase):
         self.settles = {self_test.call_args.args[1], *(c.args[2] for c in opened.call_args_list)}
         self.looked = [c.args[1:] for c in looked.call_args_list]
         self.ended = [c.args[1:] for c in ending.call_args_list]
+        self.fitted = [c.args[1:] for c in fitted.call_args_list]
         self.pressed = [c.args[1:] for c in pressed.call_args_list]
         self.checked = [c.args[1:] for c in checked.call_args_list]
         return code, out.getvalue(), ws, [c.args[1] for c in opened.call_args_list]
@@ -478,6 +542,9 @@ class Main(unittest.TestCase):
         self.assertIn("At 375 by 667, the first screen of /one/, /two/ shows what it must.", out)
         self.assertEqual(self.looked, [("http://h:1/one/", ["its parts"], 1), ("http://h:1/two/", ["more"], 1)])
         self.assertIn("The clock of /one/, /two/ ends on its table, in step with the homes.", out)
+        self.assertTrue(out.endswith("\nAt 320 and 340 px wide, every button of /one/, /two/ holds its text.\n"), out)
+        self.assertEqual(self.fitted, [("http://h:1/one/", [], (320, 667)), ("http://h:1/one/", [], (340, 667)),
+                                       ("http://h:1/two/", ["#a"], (320, 667)), ("http://h:1/two/", ["#a"], (340, 667))])
         self.assertEqual(self.ended, [("http://h:1/one/", "its table"), ("http://h:1/two/", "its ending")])
         self.assertEqual(self.pressed, [("http://h:1/", []), ("http://h:1/one/", []), ("http://h:1/two/", ["its controls"]),
                                         ("http://h:1/404.html", [])])
@@ -527,6 +594,13 @@ class Main(unittest.TestCase):
         code, out, _, _ = self.run_main(["http://h:1"], ended=["no table"])
         self.assertEqual(code, 1)
         self.assertIn("  - /two/ at the end: no table\n", out)
+        self.assertEqual(self.fitted, [])
+
+    def test_text_over_a_buttons_edge_fails_and_names_the_page(self):
+        code, out, _, _ = self.run_main(["http://h:1"], over=["too long"])
+        self.assertEqual(code, 1)
+        self.assertIn("(4 problem(s))", out)
+        self.assertIn("  - /two/: too long\n", out)
 
     def test_a_failed_self_test_fails_the_run_and_opens_no_page(self):
         code, out, _, opened = self.run_main(["http://h:1"], wrong=["self-test page broke"])
