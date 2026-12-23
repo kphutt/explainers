@@ -45,9 +45,9 @@ ORIGIN = "https://explainers.kphutt.com"
 # Hosts that answer every path with a 301 to the same path and query on another origin, as
 # (old host, new origin) pairs. server/sws.toml holds exactly these as [[advanced.redirects]],
 # and scripts/check.py fails the build if the file and this list differ in either direction.
-# scripts/smoke.py checks each one. explorables.kphutt.com is the site's first name
+# scripts/smoke.py checks each one. They are the site's two older names
 # (docs/decisions/0005-rename-to-explainers.md).
-REDIRECTS: list[tuple[str, str]] = [("explorables.kphutt.com", ORIGIN)]
+REDIRECTS: list[tuple[str, str]] = [("explorables.kphutt.com", ORIGIN), ("explainables.kphutt.com", ORIGIN)]
 
 GENERATED = ("robots.txt", "sitemap.xml", "llms.txt")
 

@@ -83,16 +83,19 @@ To smoke-test locally, run the image (`docker build -t explainers . && docker ru
 http://127.0.0.1:8080`.
 
 ## Local checks
-`.pre-commit-config.yaml` runs gitleaks at commit and the CI gate at push. Install once per
-clone, or there is no local gate at all and nothing says so:
+`.pre-commit-config.yaml` runs gitleaks at commit and the quick part of the CI gate at push.
+Install once per clone, or there is no local gate at all and nothing says so:
 
 ```bash
 python -m pre_commit install --hook-type pre-commit --hook-type pre-push
 ```
 
-The pre-push hook runs `scripts/local_verify.py`, which runs the `ci` job's commands from
-`.github/workflows/ci.yml` verbatim. It adds CI's precondition, an empty output directory:
-`scripts/build.py` empties `public/` first, so a deleted page cannot outlive itself locally.
+The pre-push hook runs `scripts/local_verify.py --quick`: the build, its gate, the workflow check
+and the backlog check, about a second in all. The unit tests take most of a minute, so a push does
+not run them; the required `ci` job does, on every pull request. Without `--quick` the script runs
+them too. Every command is the `ci` job's, verbatim. The script adds CI's precondition, an
+empty output directory: `scripts/build.py` empties `public/` first, so a deleted page cannot
+outlive itself locally.
 
 ## Mutation check
 A green test run does not show that the tests would catch a bug. Before opening a pull request that
@@ -105,7 +108,7 @@ repository:
 python <skills>/scripts/mutation/mutate.py scripts/NAME.py --tests scripts/test_NAME.py --base origin/main --timeout 600
 ```
 
-The same command also runs on GitHub, so a long run does not hold up your machine. Push the branch,
+Prefer to run the same command on GitHub, so a long run does not hold up your machine. Push the branch,
 which must contain `.github/workflows/mutation.yml`, then name one changed file and its test file:
 
 ```bash
@@ -147,16 +150,14 @@ only warns about one), or if the `[advanced]` tables are not exactly `headers`, 
 entry must match that list, in order: the old host, source `/{**}`, destination
 `<new origin>/$1`, kind 301 and no other key. An entry missing, extra or different fails.
 
-Today `REDIRECTS` holds one entry: the site's first name, `explorables.kphutt.com`, answers every
-path with a 301 to the same path and query on `explainers.kphutt.com`
-(`docs/decisions/0005-rename-to-explainers.md`). The rule matches the Host header, so the new
-name and the run.app URL serve the pages. So does the second name, `explainables.kphutt.com`,
-until its own redirect lands; its pages already name the new address as canonical.
-`scripts/smoke.py --local` checks the 301 against the container with the old Host header, and
-`--edge`, after each deploy, checks the live old name's 301 and that its certificate has more
-than 14 days left. Google Cloud resource names (the
-`explorables` service, image repository and deployer) keep the first word: renaming them would mean
-replacing the live service.
+Today `REDIRECTS` holds two entries: the site's older names, `explorables.kphutt.com` and
+`explainables.kphutt.com`, answer every path with a 301 to the same path and query on
+`explainers.kphutt.com` (`docs/decisions/0005-rename-to-explainers.md`). The rule matches the
+Host header, so the new name and the run.app URL serve the pages. `scripts/smoke.py --local`
+checks every page's 301 against the container with each old Host header, and `--edge`, after
+each deploy, checks the same on the live old names and that their certificates have more than
+14 days left. Google Cloud resource names (the `explorables` service, image repository and
+deployer) keep the first word: renaming them would mean replacing the live service.
 
 The pages carry no Content-Security-Policy meta tag. The header is the only policy, so there
 is one copy to keep right. Add or change a header in `server/sws.toml`, and change the floor
