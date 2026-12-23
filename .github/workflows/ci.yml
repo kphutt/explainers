@@ -70,7 +70,7 @@ jobs:
       - name: Check the workflows
         run: python3 scripts/check_workflows.py
       - name: Check the backlog
-        run: python3 scripts/check_backlog.py explorables EX
+        run: python3 scripts/check_backlog.py explainers EX
       - name: Unit tests
         run: python3 -m unittest discover -s scripts -p "test_*.py"
       # The check output carries the diagnosis: which page, which inline code or which

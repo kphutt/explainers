@@ -1,7 +1,7 @@
 <!-- backlog-format: 4 -->
-# explorables archive
+# explainers archive
 
-Closed work, newest first. Open work is in [explorables-backlog.md](explorables-backlog.md). Only the maintainer's backlog-sync PRs (titled `chore(backlog):`) edit this file. The Release column is optional: a repo that does not tag releases leaves it out.
+Closed work, newest first. Open work is in [explainers-backlog.md](explainers-backlog.md). Only the maintainer's backlog-sync PRs (titled `chore(backlog):`) edit this file. The Release column is optional: a repo that does not tag releases leaves it out.
 
 | # | Closed | Item | What wrapped up | Shipped in |
 |---|---|---|---|---|

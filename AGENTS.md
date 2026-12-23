@@ -27,7 +27,7 @@ licenses; this file is how the repository works.
   a copy of the shared standard's script), and their `test_*.py`.
 - `.github/workflows/`: `ci.yml` (gate, image, deploy), `rollback.yml` and `mutation.yml` (the
   mutation check, by hand).
-- `explorables-backlog.md`, `explorables-archive.md`, `explorables-notes.md`: open work, closed work
+- `explainers-backlog.md`, `explainers-archive.md`, `explainers-notes.md`: open work, closed work
   and facts git can't show. The top In progress row, else the top Ready to build row, is the next
   action. See "Backlog" below.
 
@@ -70,7 +70,7 @@ licenses; this file is how the repository works.
 python scripts/build.py && python scripts/check.py public   # build and check
 python -m unittest discover -s scripts -p "test_*.py"       # unit tests
 python scripts/check_workflows.py                           # the deploy workflows' static rules
-python scripts/check_backlog.py explorables EX              # the backlog files' structure
+python scripts/check_backlog.py explainers EX               # the backlog files' structure
 python scripts/local_verify.py                              # the CI ci job, locally
 python scripts/smoke.py URL                                 # smoke-test a running copy
 python scripts/smoke.py URL --local                         # ... and each REDIRECTS entry, by Host header
@@ -226,8 +226,8 @@ in `ci.yml` changed to match.
   tracker links or unfixed security findings.
 
 ## Backlog
-Work is tracked in three files at the root, `explorables-backlog.md` (open work),
-`explorables-archive.md` (closed work) and `explorables-notes.md` (dated decisions and facts git
+Work is tracked in three files at the root, `explainers-backlog.md` (open work),
+`explainers-archive.md` (closed work) and `explainers-notes.md` (dated decisions and facts git
 can't show). Row IDs start `EX-`. The rules are in the backlog's "How this file works" block,
 copied from the shared backlog standard (kphutt/skills, `skills/backlogs`, commit ed228b0).
 
@@ -249,7 +249,7 @@ copied from the shared backlog standard (kphutt/skills, `skills/backlogs`, commi
   5. Turn accepted issues into rows. Each takes the `Next ID`, and the same commit raises it.
      Never move a row into or out of On hold on your own.
   6. Check each claim in a row against its source, then run
-     `python scripts/check_backlog.py explorables EX`.
+     `python scripts/check_backlog.py explainers EX`.
   7. Open the PR, titled `chore(backlog): sync to <short hash of main>`, with
      `Closes: none, backlog sync`. Its body says the script matches the shared standard's copy at
      commit ed228b0, and that a byte-for-byte compare showed it.
