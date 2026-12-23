@@ -3,11 +3,14 @@
 #
 #     python -m pre_commit install --hook-type pre-commit --hook-type pre-push
 #
-# Two stages, matching where each check earns its cost:
+# Three stages, matching where each check earns its cost:
 #
 #   pre-commit  gitleaks, pinned below. A secret is worth catching before it exists in history.
-#   pre-push    the CI gate. scripts/local_verify.py runs the `ci` job's commands from
-#               .github/workflows/ci.yml verbatim, so the two cannot drift.
+#   pre-push    the parts of the CI gate that take a second: the build, its gate, the workflow
+#               check and the backlog check (scripts/local_verify.py --quick).
+#   manual      the same with the unit tests, which take most of a minute. GitHub runs them on
+#               every pull request, in the required `ci` job. To run them here:
+#               python -m pre_commit run --hook-stage manual --all-files local-verify
 
 repos:
   - repo: https://github.com/gitleaks/gitleaks
@@ -19,10 +22,17 @@ repos:
 
   - repo: local
     hooks:
-      - id: local-verify
-        name: build the pages and check them (mirrors the CI ci job)
-        entry: python scripts/local_verify.py
+      - id: local-verify-quick
+        name: build the pages and check them (the unit tests run in CI)
+        entry: python scripts/local_verify.py --quick
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-push]
+      - id: local-verify
+        name: build the pages, check them and run the unit tests
+        entry: python scripts/local_verify.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [manual]

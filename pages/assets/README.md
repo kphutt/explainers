@@ -14,7 +14,7 @@ is not in the sitemap and holds no page (`scripts/check.py` fails if it does).
 - The four card SVGs are generated, not drawn by hand. `scripts/make_card_previews.py` is their
   source: change it, then run `python scripts/make_card_previews.py` to rewrite them, and commit
   both. `python scripts/make_card_previews.py --check` fails if a committed SVG differs, and the
-  unit tests run the same comparison, so CI and the pre-push hook catch a hand edit. To see what
+  unit tests run the same comparison, so CI catches a hand edit. To see what
   a card costs a browser sitting idle, `python scripts/measure_idle_cpu.py URL` (optional, needs
   Chrome or Chromium, standard library only).
 - The card animations loop without stopping, so they are kept cheap: they move only by
