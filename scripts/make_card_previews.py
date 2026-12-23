@@ -295,7 +295,7 @@ def super_element_moving() -> str:
 # --------------------------------------------------------------------------------------
 #
 # The left house is lit by a gasoline generator. Its fuel gauge steps down over one 16-hour
-# tank, the figure on the explainable's page, then refills. The right house ran its battery
+# tank, the figure on the explainer's page, then refills. The right house ran its battery
 # empty and is dark. The details are invented, like the rest of the page's household.
 
 SEGMENTS = 8        # gauge segments: 2 hours of a 16-hour tank each

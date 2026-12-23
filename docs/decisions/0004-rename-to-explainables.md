@@ -1,7 +1,7 @@
 # Rename the site to explainables.kphutt.com
 
 ## Status
-Accepted. Changes the origin named in 0001 and 0003. 0001 is left as written, as a record of
+Superseded by 0005. Changes the origin named in 0001 and 0003. 0001 is left as written, as a record of
 its time.
 
 ## Context

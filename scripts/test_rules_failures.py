@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check as ce  # noqa: E402
 import rules  # noqa: E402
 
-BASE = "https://explainables.kphutt.com"
+BASE = "https://explainers.kphutt.com"
 FLOOR = {"script-src": {"'self'"}}
 
 

@@ -23,7 +23,7 @@ import json
 import subprocess
 import sys
 
-REPO = "kphutt/explorables"
+REPO = "kphutt/explainers"
 BRANCH = "main"
 
 # The one workflow job that reports on every pull request (.github/workflows/ci.yml). The
@@ -47,7 +47,7 @@ SETTINGS = {
     "has_wiki": False,
     "has_projects": False,
     "description": "Interactive explainers you can play with, starting with a backup-power storm test",
-    "homepage": "https://explainables.kphutt.com",
+    "homepage": "https://explainers.kphutt.com",
 }
 
 TOPICS = ["explorable-explanations", "explainers", "interactive", "static-site", "cloud-run"]
