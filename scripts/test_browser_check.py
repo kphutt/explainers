@@ -269,14 +269,14 @@ class CheckEnding(unittest.TestCase):
         ws.call.side_effect = lambda method, **params: calls.append((method, params))
         with mock.patch.object(b, "open_page", side_effect=lambda *a: calls.append(("open", a[1:])) or list(loaded)), \
                 mock.patch.object(b, "run_in_page", side_effect=lambda ws, *a: calls.append(("end", a)) or list(wrong)):
-            return b.check_ending(ws, URL, ("a", "b", "c", "d", "e")), calls
+            return b.check_ending(ws, URL, ("a", "b", "c", "d", "e", "f")), calls
 
     def test_it_runs_the_clock_out_on_a_fresh_page_at_the_phones_size(self):
         found, calls = self.check()
         self.assertEqual(found, [])
         self.assertEqual([name for name, _ in calls], ["Emulation.setDeviceMetricsOverride", "open", "end",
                                                        "Emulation.clearDeviceMetricsOverride"])
-        self.assertEqual((calls[0][1]["width"], calls[1][1], calls[2][1]), (375, (URL, 0), (b.END, "a", "b", "c", "d", "e")))
+        self.assertEqual((calls[0][1]["width"], calls[1][1], calls[2][1]), (375, (URL, 0), (b.END, "a", "b", "c", "d", "e", "f")))
 
     def test_a_wrong_table_and_an_error_on_the_way_both_count(self):
         self.assertEqual(self.check(wrong=["no table"], events=[log("bad")])[0], ["no table", "browser error: bad"])
@@ -288,7 +288,8 @@ class CheckEnding(unittest.TestCase):
     def test_the_power_page_must_end_on_its_table(self):
         # Dropping the page, or pointing at other homes, is a decision.
         self.assertEqual(b.ENDINGS, {"/backup-power/": (
-            "#clock-range", ".tally", '[role="list"] > [role="listitem"]', '[data-t="o.short"]', '[data-t="o.outs"]')})
+            "#clock-range", ".tally", '[role="list"] > [role="listitem"]', '[data-t="o.short"]', '[data-t="o.outs"]',
+            '[data-t="o.now"]')})
 
 
 class SelfTest(unittest.TestCase):
@@ -351,17 +352,21 @@ class SelfTest(unittest.TestCase):
             "/ending-right": [],
             "/ending-wrong": ["the table shows before the last hour",
                               "the table says B: 4, A: 3, and the homes say A: 3, B: 5",
-                              "the fewest trips do not come first", 'A has no time dark: ""', "cut off: A"],
+                              "the fewest trips do not come first", 'A has no time dark: ""',
+                              'B is dark for 2 h in the table, and its home says "Dark for 2.5 days"', "cut off: A"],
             "/ending-missing": ["no table shows at the last hour"]})
-        self.assertEqual(b.SELF_TEST_ENDING, ("#clock", "#end", ".home", "b", "i"))
-        pages = {path: b.SELF_TEST_FILES[path][1] for path in b.ENDING_PROBLEMS}
+        self.assertEqual(b.SELF_TEST_ENDING, ("#clock", "#end", ".home", "b", "i", "u"))
+        self.assertTrue(b.END.startswith("(async (clock, ") and b.END.endswith("  return wrong;\n})"))
+        pages = {path: b.SELF_TEST_FILES[path][1].partition("<body>")[2] for path in b.ENDING_PROBLEMS}
         for body in pages.values():
-            self.assertIn('<input id="clock" type="range" max="9"><p class="home"><b>A</b><i>1 and 2</i></p>'
-                          '<p class="home"><b>B</b><i>5</i></p>', body)
-        self.assertEqual({path for path, body in pages.items() if '<table id="end"><tbody><tr><td>B</td>' in body}, {"/ending-wrong"})
+            self.assertRegex(body, "^<input.*(</p>|</script>|</table>)</body></html>$")
+            self.assertIn('<input id="clock" type="range" max="9"><p class="home"><b>A</b><i>1 and 2</i><u>On</u></p>'
+                          '<p class="home"><b>B</b><i>5</i><u>Dark for 2.5 days</u></p><', body)
+        self.assertEqual({path for path, body in pages.items() if '</p><link rel="stylesheet" href="/ending.css"><table id="end"><tbody><tr><td>B</td>' in body}, {"/ending-wrong"})
         self.assertIn('<tr><td class="off">A</td><td>3</td><td></td></tr></tbody></table>', pages["/ending-wrong"])
-        self.assertIn('<div id="put"></div><script src="/ending.js"></script>', pages["/ending-right"])
-        self.assertEqual(b.SELF_TEST_FILES["/ending.js"][0], b.JS)
+        self.assertIn('</p><div id="put"></div><script src="/ending.js"></script>', pages["/ending-right"])
+        kind, script = b.SELF_TEST_FILES["/ending.js"]
+        self.assertEqual((kind, script[:9], script[-2:]), (b.JS, "document.", "};"))
         self.assertEqual(b.SELF_TEST_FILES["/ending.css"], ("text/css; charset=utf-8", ".off { position: relative; left: -100px; }"))
 
     def test_the_phone_page_has_one_part_that_is_right_and_three_that_are_not(self):
@@ -447,7 +452,7 @@ class Main(unittest.TestCase):
                 mock.patch.object(b, "press_controls", side_effect=lambda ws, url, c: (presses or {}).get(url, [])) as pressed, \
                 mock.patch.object(b, "FIRST_SCREEN", {"/one/": ["its parts"], "/two/": ["more"]}), \
                 mock.patch.object(b, "look_on_phone", return_value=list(phone)) as looked, \
-                mock.patch.object(b, "ENDINGS", {"/two/": "its ending"}), \
+                mock.patch.object(b, "ENDINGS", {"/one/": "its table", "/two/": "its ending"}), \
                 mock.patch.object(b, "check_ending", return_value=list(ended)) as ending, \
                 mock.patch.object(b, "self_test", return_value=list(wrong)) as self_test, \
                 mock.patch.object(b, "open_page", side_effect=lambda ws, url, settle: (pages or {}).get(url, [])) as opened, \
@@ -472,8 +477,8 @@ class Main(unittest.TestCase):
         self.assertEqual(self.checked, [("http://h:1/two/", "#a", ["one", "two"])])
         self.assertIn("At 375 by 667, the first screen of /one/, /two/ shows what it must.", out)
         self.assertEqual(self.looked, [("http://h:1/one/", ["its parts"], 1), ("http://h:1/two/", ["more"], 1)])
-        self.assertIn("The clock of /two/ ends on its table", out)
-        self.assertEqual(self.ended, [("http://h:1/two/", "its ending")])
+        self.assertIn("The clock of /one/, /two/ ends on its table, in step with the homes.", out)
+        self.assertEqual(self.ended, [("http://h:1/one/", "its table"), ("http://h:1/two/", "its ending")])
         self.assertEqual(self.pressed, [("http://h:1/", []), ("http://h:1/one/", []), ("http://h:1/two/", ["its controls"]),
                                         ("http://h:1/404.html", [])])
         self.assertEqual((self.chrome, self.settles), ("found", {1}))

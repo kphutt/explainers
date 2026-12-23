@@ -126,13 +126,15 @@ LOOK = """((parts) => parts.flatMap(([name, css, least]) => {
 }))"""
 
 # Page path to its closing table: the clock slider, the table, the homes it sums up, and in each home its
-# name and its trips, a line whose numbers add up to the table's.
-ENDINGS: dict[str, tuple[str, str, str, str, str]] = {
-    "/backup-power/": (CLOCK, ".tally", '[role="list"] > [role="listitem"]', '[data-t="o.short"]', '[data-t="o.outs"]'),
+# name, its trips, a line whose numbers add up to the table's, and its state. A state that says for how many
+# days must say the table's days.
+ENDINGS: dict[str, tuple[str, str, str, str, str, str]] = {
+    "/backup-power/": (CLOCK, ".tally", '[role="list"] > [role="listitem"]',
+                       '[data-t="o.short"]', '[data-t="o.outs"]', '[data-t="o.now"]'),
 }
 
 # Runs in the page. Moves the clock to its last hour but one and then its last, and returns what is wrong.
-END = """(async (clock, table, home, name, trips) => {
+END = """(async (clock, table, home, name, trips, state) => {
   const slider = document.querySelector(clock);
   const last = Number(slider.max);
   const goTo = async (hour) => {
@@ -155,6 +157,11 @@ END = """(async (clock, table, home, name, trips) => {
   if (rows.some((r, i) => i && Number(r[1]) < Number(rows[i - 1][1]))) wrong.push("the fewest trips do not come first");
   for (const [who, , dark] of rows)
     if (!/^(never|under 1 h|\\d+ h|[\\d.]+ days)$/.test(dark)) wrong.push(`${who} has no time dark: "${dark}"`);
+  for (const h of document.querySelectorAll(home)) {
+    const who = h.querySelector(name).textContent, said = h.querySelector(state).textContent;
+    const [days] = said.match(/[\\d.]+ days/) || [], row = rows.find((r) => r[0] === who);
+    if (days && row && row[2] !== days) wrong.push(`${who} is dark for ${row[2]} in the table, and its home says "${said}"`);
+  }
   const wide = document.documentElement.clientWidth;
   for (const cell of end.querySelectorAll("caption, th, td")) {
     const { left, right } = cell.getBoundingClientRect();
@@ -244,7 +251,7 @@ PHONE_PROBLEMS = [
 ]
 # Three with a clock and two homes. One table is right. One shows early and gets everything else wrong,
 # and one never shows.
-SELF_TEST_ENDING = ("#clock", "#end", ".home", "b", "i")
+SELF_TEST_ENDING = ("#clock", "#end", ".home", "b", "i", "u")
 ENDING_PROBLEMS = {
     "/ending-right": [],
     "/ending-wrong": [
@@ -252,6 +259,7 @@ ENDING_PROBLEMS = {
         "the table says B: 4, A: 3, and the homes say A: 3, B: 5",
         "the fewest trips do not come first",
         'A has no time dark: ""',
+        'B is dark for 2 h in the table, and its home says "Dark for 2.5 days"',
         "cut off: A",
     ],
     "/ending-missing": ["no table shows at the last hour"],
@@ -262,8 +270,8 @@ BROKEN = {
     "/console-error": "console error: broken",
     "/missing-file": "/no-such-file.png",
 }
-HOMES = ('<input id="clock" type="range" max="9"><p class="home"><b>A</b><i>1 and 2</i></p>'
-         '<p class="home"><b>B</b><i>5</i></p>')
+HOMES = ('<input id="clock" type="range" max="9"><p class="home"><b>A</b><i>1 and 2</i><u>On</u></p>'
+         '<p class="home"><b>B</b><i>5</i><u>Dark for 2.5 days</u></p>')
 SELF_TEST_FILES = {
     "/ending-right": document(HOMES + '<div id="put"></div><script src="/ending.js"></script>'),
     "/ending.js": (JS, """document.getElementById("clock").oninput = (e) => {
@@ -417,7 +425,7 @@ def look_on_phone(ws: WebSocket, url: str, parts: list[tuple[str, str, int]], se
         return open_page(ws, url, settle) or run_in_page(ws, LOOK, parts)
 
 
-def check_ending(ws: WebSocket, url: str, ending: tuple[str, str, str, str, str]) -> list[str]:
+def check_ending(ws: WebSocket, url: str, ending: tuple[str, str, str, str, str, str]) -> list[str]:
     """Open url at the size of a small phone, run its clock out, and return what is wrong with its closing table."""
     with phone(ws):
         return open_page(ws, url, 0) or run_in_page(ws, END, *ending) + problems_in(ws.events, url)

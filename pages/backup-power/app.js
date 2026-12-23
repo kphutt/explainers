@@ -174,11 +174,13 @@ class Component extends DCLogic {
     var calm = false; try { calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (err) {}
     if (!self._started) { self._started = true; if (!calm) setTimeout(function () { if (!self._timer) startPlay(); }, 700); }
     var BATT_H = 8.16, TANK_H = 16, GPH = 5.1 / 16;
+    // Days with one decimal, rounded down everywhere, so two counts of one long stretch that are minutes apart
+    // (a home's total time dark, and its time since the power last went off) do not read as different days.
+    function days(h) { return Math.floor(h / 24 * 10 + 1e-6) / 10 + " days"; }
     function dur(h) {
       if (h < 1) return Math.max(5, Math.round(h * 60 / 5) * 5) + " minutes";
       if (h < 48) return Math.round(h) + (Math.round(h) === 1 ? " hour" : " hours");
-      var d = Math.round(h / 24 * 10) / 10;
-      return d + " days";
+      return days(h);
     }
     var tot = 18 + t, day = Math.floor(tot / 24), hr = tot % 24;
     var mins = Math.round((hr % 1) * 60); if (mins === 60) mins = 0;
@@ -653,7 +655,7 @@ class Component extends DCLogic {
       var spoil = merged.filter(function (x) { return x[1] - x[0] >= 4; }).length;
       return { spoil: spoil, d: d, chores: ch, n: ch.length, other: other, driver: driver, hard: hard, runs: runs, gal: Math.round(gh * GPH), darkH: darkH, longest: longest, dark: merged };
     }
-    function hrs(h) { return h < 1 ? (h < 0.05 ? "none" : "under 1 h") : (h < 48 ? Math.round(h) + " h" : (Math.round(h / 24 * 10) / 10) + " days"); }
+    function hrs(h) { return h < 1 ? (h < 0.05 ? "none" : "under 1 h") : (h < 48 ? Math.round(h) + " h" : days(h)); }
     var R = runSandbox(SB.k, SB.T, SB.home), RS = runSandbox("ngs", SB.T, SB.home);
     var lenLabel = { 24: "1 day", 72: "3 days", 168: "1 week", 336: "2 weeks" }[SB.T];
     var SHORT = { gas: "Gasoline", batt: "Battery", combo: "Battery + gas", ngp: "Nat-gas portable", ngs: "Nat-gas standby" };
