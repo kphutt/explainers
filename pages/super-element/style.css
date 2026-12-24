@@ -114,7 +114,7 @@ a:focus-visible {
 
 .kicker {
   margin: 0 0 12px;
-  color: var(--node);
+  color: var(--muted);
   font-family: "Space Grotesk", Inter, sans-serif;
   font-size: 15px;
   font-weight: 700;
@@ -143,6 +143,13 @@ section {
   margin-top: 40px;
   padding-top: 28px;
   border-top: 1px solid var(--rule);
+}
+
+/* The wall comes straight after the title, so it needs no rule above it and less room. */
+.first {
+  margin-top: 24px;
+  padding-top: 0;
+  border-top: 0;
 }
 
 h2 {

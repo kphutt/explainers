@@ -6,7 +6,7 @@ Interactive pages you can play with. Each one is a standalone static page, serve
 | Explainer | What it is |
 |---|---|
 | [backup-power](https://explainers.kphutt.com/backup-power/) | Five houses ride out the same two-week winter power outage, each with a different backup. |
-| [super-element](https://explainers.kphutt.com/super-element/) | An engineering thesis on concrete panel walls in earthquakes, and the shortcut that cut its computer time. |
+| [super-element](https://explainers.kphutt.com/super-element/) | Pull a panel out of a 12-storey concrete wall and watch how much farther it sways. |
 
 ## How it works
 

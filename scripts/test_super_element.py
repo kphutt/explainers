@@ -59,5 +59,17 @@ class WallNumbers(unittest.TestCase):
         self.assertEqual(browser_check.ANSWERS["/super-element/"][1], lines)
 
 
+class WallFirst(unittest.TestCase):
+    def test_the_wall_comes_before_the_reading(self):
+        page = PAGE.read_text(encoding="utf-8")
+        places = [page.index(part) for part in ('<h2 id="try-h">Take out a panel</h2>', 'id="wall-stage"',
+                                                'id="wall-numbers"', "<h2>Walls made of panels</h2>")]
+        self.assertEqual(places, sorted(places))
+
+    def test_the_landing_card_says_you_can_pull_out_a_panel(self):
+        landing = (PAGE.parent.parent / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Pull a panel out of a 12-storey concrete wall", landing)
+
+
 if __name__ == "__main__":
     unittest.main()
