@@ -16,13 +16,14 @@ Open work for explainers. Closed work is in [explainers-archive.md](explainers-a
 
 **Background:** three pages are live: the landing page and two explainers. The site and this repository took the name explainers on 2026-12-22 (`docs/decisions/0005-rename-to-explainers.md`). Terms such as the deploy identity and the review tooling are defined in [explainers-notes.md](explainers-notes.md).
 
-Next ID: EX-41
+Next ID: EX-42
 
 ## Needs the maintainer
 
 - EX-15: Say yes to pointing this repository's homepage link on GitHub at `https://explainers.kphutt.com`. Recommended: yes, because it still shows the second name, which only redirects.
 - EX-27: Look at the share picture drawn for super-element, which you have outside this repository, and say whether it can go live. Recommended: yes.
 - EX-40: Look at the before and after pictures of backup-power, which you have outside this repository, and say whether the fix can go live. Recommended: yes, because today the page cuts off the ends of some lines.
+- EX-41: Say whether backup-power may get a "More explainers" link at its end. Recommended: yes, because today a visitor who finishes that page has no way to the other explainer.
 
 ## In progress
 
@@ -37,6 +38,7 @@ Next ID: EX-41
 | EX-27 | Give super-element a share picture | maintainer | A shared link to backup-power shows a picture and one to super-element shows text only, because `pages/super-element/index.html` has no `og:image`. The picture is drawn, and it is public the moment a branch holding it is pushed, so the maintainer sees it first. | Waiting on: the maintainer's yes to the picture, then add it with its `og:image` tags and the gate rule | `python scripts/check.py public` passes, and fails when any explainer has no `og:image` naming a JPEG or PNG in the build | 2026-12-22 |
 | EX-38 | Watch the new name with an uptime check | agent | Google Cloud's uptime checks watch both older names, which now only redirect, and none is set up for explainers.kphutt.com itself. The checks live in the infrastructure repository. | Waiting on: a change in the infrastructure repository, which that repository's own agent makes | `gcloud monitoring uptime list-configs` lists a check for `explainers.kphutt.com`, and its latest results pass | 2026-12-22 |
 | EX-40 | Stop cutting off words on backup-power | maintainer | Some lines on the page are taller or wider than their boxes, so a visitor loses the end of them: 11 different lines at 320 px wide, 8 at 390, 14 at 768 and 17 at 1,280. The fix is built and tested, but not pushed. | Waiting on: the maintainer's yes, because it changes how the live page looks; then push it as a pull request | `scripts/browser_check.py` fails on any cut-off line on backup-power at 320, 390, 768 and 1,280 px, at every hour of the storm; it fails on today's page | 2026-12-24 |
+| EX-41 | Link from backup-power to the other explainers | maintainer | `pages/backup-power/index.html` has no link to the landing page or to super-element, so a visitor who finishes it is stuck. That visitors want to go on is a guess. | Waiting on: the maintainer's yes to a visible change on the live page; then push the link, which is built, as a pull request | A new test in `scripts/test_check.py` fails when an explainer has no visible link to `/`; it fails on today's backup-power page | 2026-12-24 |
 
 ## Ready to build
 
