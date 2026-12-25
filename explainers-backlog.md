@@ -16,7 +16,7 @@ Open work for explainers. Closed work is in [explainers-archive.md](explainers-a
 
 **Background:** three pages are live: the landing page and two explainers. The site and this repository took the name explainers on 2026-12-22 (`docs/decisions/0005-rename-to-explainers.md`). Terms such as the deploy identity and the review tooling are defined in [explainers-notes.md](explainers-notes.md).
 
-Next ID: EX-42
+Next ID: EX-44
 
 ## Needs the maintainer
 
@@ -24,6 +24,8 @@ Next ID: EX-42
 - EX-27: Look at the share picture drawn for super-element, which you have outside this repository, and say whether it can go live. Recommended: yes.
 - EX-40: Look at the before and after pictures of backup-power, which you have outside this repository, and say whether the fix can go live. Recommended: yes, because today the page cuts off the ends of some lines.
 - EX-41: Say whether backup-power may get a "More explainers" link at its end. Recommended: yes, because today a visitor who finishes that page has no way to the other explainer.
+- EX-42: Say yes to correcting super-element, which says four of the thesis's six chapters are digitized. Recommended: yes, because all six are, and so are the appendices.
+- EX-43: Say yes to adding Generac's spec sheet to backup-power's sources. Recommended: yes, because the page says its noise figures are sourced and lists no source for that one.
 
 ## In progress
 
@@ -39,6 +41,8 @@ Next ID: EX-42
 | EX-38 | Watch the new name with an uptime check | agent | Google Cloud's uptime checks watch both older names, which now only redirect, and none is set up for explainers.kphutt.com itself. The checks live in the infrastructure repository. | Waiting on: a change in the infrastructure repository, which that repository's own agent makes | `gcloud monitoring uptime list-configs` lists a check for `explainers.kphutt.com`, and its latest results pass | 2026-12-22 |
 | EX-40 | Stop cutting off words on backup-power | maintainer | Some lines on the page are taller or wider than their boxes, so a visitor loses the end of them: 11 different lines at 320 px wide, 8 at 390, 14 at 768 and 17 at 1,280. The fix is built and tested, but not pushed. | Waiting on: the maintainer's yes, because it changes how the live page looks; then push it as a pull request | `scripts/browser_check.py` fails on any cut-off line on backup-power at 320, 390, 768 and 1,280 px, at every hour of the storm; it fails on today's page | 2026-12-24 |
 | EX-41 | Link from backup-power to the other explainers | maintainer | `pages/backup-power/index.html` has no link to the landing page or to super-element, so a visitor who finishes it is stuck. That visitors want to go on is a guess. | Waiting on: the maintainer's yes to a visible change on the live page; then push the link, which is built, as a pull request | A new test in `scripts/test_check.py` fails when an explainer has no visible link to `/`; it fails on today's backup-power page | 2026-12-24 |
+| EX-42 | Say that the whole thesis is digitized | maintainer | `pages/super-element/index.html` says the front matter and the first four of six chapters are digitized and the rest come next, but all of it is now in https://github.com/kphutt/super-element/tree/main/thesis, except one page of references missing from the scan. The new sentence is written, but not pushed. | Waiting on: the maintainer's yes to new wording on the live page; then push it as a pull request | `git grep -n "first four of six" -- pages` finds nothing; today it finds that sentence | 2026-12-25 |
+| EX-43 | Link the source for the standby generator's noise | maintainer | backup-power says its noise figures come from sources, but no source in its list gives the natural-gas standby's 61-65 dB. The number is right (Generac's spec sheet gives 61 dB for the 10 kW model and 65 for the 14 kW one, at 23 feet), and the link is added, but not pushed. | Waiting on: the maintainer's yes to a new line on the live page; then push it as a pull request | `git grep -n spec-sheets -- pages/backup-power` finds Generac's spec sheet in `index.html` and `README.md`; today it finds nothing | 2026-12-25 |
 
 ## Ready to build
 
